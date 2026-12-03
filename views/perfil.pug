@@ -7,8 +7,9 @@ block content
         if !esMiPerfil
             a(href=`/mensajes/${usuario.id}`) Enviar mensaje
             if yaSigue
-                form(action="/dejarDeSeguirUsuario/" + usuario.id method="POST")
-                    button(type="submit") Dejar de seguir
+                form
+                    input#user(type="hidden", name="id_usuario", value=usuario.id)
+                    input#dejarDeSeguir(type="button", value="Dejar de seguir")
             else
                 form
                     input#user(type="hidden", name="id_usuario", value=usuario.id)
@@ -28,6 +29,7 @@ block content
     if !esMiPerfil
         script.
             const seguir = document.querySelector("#seguir");
+            const dejarDeSeguir = document.querySelector("#dejarDeSeguir");
             const user = document.querySelector("#user");
             
             if (seguir) {
@@ -51,6 +53,24 @@ block content
                 });
             }
 
+            if (dejarDeSeguir) {
+                dejarDeSeguir.addEventListener("click", async () => {
+                    try {
+                        const response = await fetch(`/dejarDeSeguirUsuario/${user.value}`, {
+                            method: "POST"
+                        });
+
+                        if (response.ok) {
+                            location.reload();
+                        } else {
+                            alert("No se pudo dejar de seguir al usuario");
+                        }
+                    } catch (err) {
+                        console.error("Error en la petición:", err);
+                    }
+                });
+            }
+
     div#seguidos.fila
         h2 Seguidos (#{usuario.seguidos.length})
         ul
@@ -60,7 +80,7 @@ block content
                         img.mini-foto(src=item.foto_de_perfil alt="foto")
                         span= item.username
             else
-                li No sigue a ningún usuario aún.
+                li No Hay Seguidos
                 
     div#seguidores.fila
         h2 Seguidores (#{usuario.seguidores.length})
@@ -71,7 +91,7 @@ block content
                         img.mini-foto(src=item.foto_de_perfil alt="foto")
                         span= item.username
             else
-                li No tiene seguidores todavía.
+                li No hay Seguidores
 
     div.fila.divisor
         div#mas   

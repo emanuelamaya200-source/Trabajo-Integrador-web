@@ -36,6 +36,7 @@ export const mostrarPerfil = async (req, res) => {
 export const cambiarFotoDePerfil = async (req, res) => {
     try {
         const { imagen } = req.body; 
+        // siempre se sube la imagen al usuario de la session
         const id = req.session.usuario.id;
         let usuario = await Usuario.findByPk(id);
 
@@ -60,13 +61,15 @@ export const seguirUsuario = async (req, res) => {
         const userAAgregar = await Usuario.findByPk(id);
         const miUsuario = await Usuario.findByPk(miId);
         
+        //  si no hay usuarios
         if (!userAAgregar || !miUsuario) {
             return res.status(404).send("Usuario no encontrado");
         }
+        // si intenta seguirse a sí mismo
         if (Number(id) === Number(miId)) {
             return res.status(400).send("No podés seguirte a vos mismo");
         }
-
+        // si ya sigue cancela
         const yaSigue = await Seguidor.findOne({
             where: { seguidor_id: miId, seguido_id: id },
         });
@@ -97,6 +100,7 @@ export const dejarDeSeguirUsuario = async (req, res) => {
             return res.status(400).send("Usuario no válido");
         }
 
+        // destruye del registro la relacion
         await Seguidor.destroy({
             where: { seguidor_id: usuarioId, seguido_id: seguidoId },
         });

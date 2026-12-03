@@ -17,6 +17,7 @@ static async crearPublicacion(ptitulo, pdescripcion, etiquetas, idUsuario) {
       usuario_id: idUsuario 
     });
     
+    // se crean las etiquetas 
     if (etiquetas && etiquetas.length > 0) {
       for (const nombreEtiqueta of etiquetas) {
         const [etiqueta] = await Etiqueta.findOrCreate({
@@ -33,10 +34,6 @@ static async crearPublicacion(ptitulo, pdescripcion, etiquetas, idUsuario) {
     console.log("Error al crear publicacion:", err);
   }
 }
-
-  static async buscarPublicacionesTodo(todo, logueado = false) {
-    return Publicacion.buscarPublicacionesConFiltros({ texto: todo }, logueado);
-  }
 
   static async buscarPublicacionesConFiltros(filtros, logueado = false) {
     try {

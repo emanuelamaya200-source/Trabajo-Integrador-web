@@ -1,13 +1,15 @@
 import { Usuario } from "../modelos/Usuario.js";
 import bcrypt, { hash } from 'bcrypt';
 
+// vista de login
 export const LoguearseGet = (req,res) => {
     res.render("RegistroYLogin/login");
 };
 
+// Loguearse Post
 export const LoguearsePost = async (req, res) => {
     try {
-        const { campo, contrasenia } = req.body;
+        const { campo, contrasenia } = req.body; // req por que el post va en el body
         const usuario = await Usuario.buscarPorNombreOEmail(campo);
         
         if (!usuario) {
@@ -16,6 +18,7 @@ export const LoguearsePost = async (req, res) => {
         const contraseniaCorrecta = await bcrypt.compare(contrasenia, usuario.password);
         
         if (contraseniaCorrecta) {
+            // no permitir que un usuario con mas de 3 publicaciones bajadas pueda loguearse
             if (usuario.Nro_publicaciones_bajadas >= 3) {
                 return res.status(403).render('RegistroYLogin/login', {
                     mensajes: "Tu cuenta fue desactivada",
@@ -66,6 +69,7 @@ export const RegistrarsePost = async (req, res) => {
 
 //revisar 
 export const revisarMailGet = async (req, res) => {
+    // query revisa desde la url
     const { email } = req.query;
     const respuesta = await Usuario.revisarEmail(email);
     res.json({ respuesta });

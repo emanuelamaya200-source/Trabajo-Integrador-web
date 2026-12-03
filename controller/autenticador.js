@@ -1,3 +1,4 @@
+import { Mensaje } from "../modelos/Mensaje.js";
 import { Usuario } from "../modelos/Usuario.js";
 
 export async function requireAuth(req, res, next) {
@@ -18,8 +19,7 @@ export async function requireAuth(req, res, next) {
     }
 
     if (!usuario.estado) {
-      usuario.estado = true;
-      await usuario.save();
+      return res.redirect('/unirse', { mensajes: "La cuenta fue dada de baja" });
     }
 
     next();

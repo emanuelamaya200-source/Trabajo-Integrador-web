@@ -16,6 +16,7 @@ export class Imagen extends Model {
     }
     catch (err) { console.log(err); }  
   }
+  // options para permitir usar con transaciones 
   static async retornarIDDeLaPublicacionDeUnaImagen(id_imagen, options = {}) {
     const img = await Imagen.findByPk(id_imagen, options);
     if (img == null) {
