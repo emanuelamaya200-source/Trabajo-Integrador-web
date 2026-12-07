@@ -7,6 +7,7 @@ export const mostrarFormulario = (req, res) => {
 
 export const crearPublicacion = async (req, res) => {
     try {
+        // pasar a limpio los datos
         const { imagenes, titulo, descripcion, etiquetas } = req.body;
         const TituloEsString = typeof titulo === "string" ? titulo.trim() : "";
         const DescripcionEsString = typeof descripcion === "string" ? descripcion.trim() : "";
@@ -17,6 +18,7 @@ export const crearPublicacion = async (req, res) => {
                 .filter((etiqueta) => etiqueta))]
             : [];
 
+        // validaciones
         if (!TituloEsString || TituloEsString.length > 50 ||
             DescripcionEsString.length > 255 ||
             !Array.isArray(imagenes) || imagenes.length === 0 ||
@@ -33,6 +35,7 @@ export const crearPublicacion = async (req, res) => {
                 !imagen.base64.startsWith("data:image/")) {
                 return res.status(400).json({ ok: false, error: "Hay una imagen no válida" });
             }
+            // validar precio
             if (imagen.precio !== null && imagen.precio !== undefined &&
                 (!Number.isInteger(imagen.precio) || imagen.precio < 0)) {
                 return res.status(400).json({
@@ -42,6 +45,7 @@ export const crearPublicacion = async (req, res) => {
             }
         }
 
+        // crear publicacion
         const user_id = req.session.usuario.id
         const publicacion = await Publicacion.crearPublicacion(
             TituloEsString, // titulo
@@ -53,6 +57,7 @@ export const crearPublicacion = async (req, res) => {
             return res.status(500).json({ ok: false, error: "No se pudo crear la publicación" });
         }
         
+        // crear imagenes
         for (const element of imagenes) {
             const imagenCreada = await Imagen.crearImagen(
                 publicacion.id,
@@ -76,6 +81,7 @@ export const crearPublicacion = async (req, res) => {
 export const buscarPublicaciones = async (req, res) => {
     const obtenerFiltro = (valor) => typeof valor === "string" ? valor.trim() : "";
     const filtros = {
+        // obtener datos limpios
         texto: obtenerFiltro(req.query.texto),
         titulo: obtenerFiltro(req.query.titulo),
         descripcion: obtenerFiltro(req.query.descripcion),
@@ -120,6 +126,7 @@ export const verUnaPublicacion = async (req, res) => {
 
         const publicacionJSON = publicacion.toJSON();
 
+        // filtrar imágenes con copyright si el usuario no está logueado
         if (!usuarioLogueado) {
             publicacionJSON.imagenes = (publicacionJSON.imagenes || []).filter((imagen) => imagen.copyrigth === false);
         }

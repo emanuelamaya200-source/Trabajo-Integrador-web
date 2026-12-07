@@ -1,6 +1,7 @@
 import { Model, DataTypes } from "sequelize";
 import { sequelize } from "../conexion.js";
 import { Usuario } from "./Usuario.js"; 
+import { Imagen } from "./Imagen.js";
 
 export class Comentario extends Model {
   
@@ -16,6 +17,12 @@ static async crearComentario(imagenId, usuarioId, contenidoTexto) {
         console.error("Error de inserción en la base de datos (Comentario):", err);
         throw err; 
     }
+}
+
+static async buscarConImagen(id) {
+  return Comentario.findByPk(id, {
+    include: [{ model: Imagen, as: "imagen" }],
+  });
 }
 
   static async buscarComentarios(idImagen) {

@@ -11,20 +11,41 @@ import { Usuario } from "../modelos/Usuario.js";
 const motivosPermitidos = new Set(["Copyright", "Inapropiado"]);
 const motivosDenunciaUsuario = ["Acoso", "Spam", "Suplantación", "Otro"];
 
+const volverAConsulta = (req, res) => {
+    const referer = req.get("Referer");
+    if (!referer) {
+        return res.redirect("/");
+    }
+
+    let url;
+    try {
+        url = new URL(referer);
+    } catch {
+        return res.redirect("/");
+    }
+
+    // si el host del referer no coincide con el host de la solicitud, redirigir a la raíz
+    if (url.host !== req.get("host")) {
+        return res.redirect("/");
+    }
+
+    return res.redirect(`${url.pathname}${url.search}`);
+};
+
 export const agregarDenunciaUsuario = async (req, res) => {
     try {
         const usuarioDenunciadoId = Number(req.body.usuario_id);
-        const usuarioDenuncianteId = req.session.usuario.id;
-        const motivo = req.body.motivo;
+        const usuarioDenuncianteId = Number(req.session.usuario.id);
+        const motivo = String(req.body.motivo);
         const descripcion = String(req.body.descripcion || "").trim();
 
         if (!Number.isInteger(usuarioDenunciadoId) || usuarioDenunciadoId <= 0 ||
             !motivosDenunciaUsuario.includes(motivo) || !descripcion || descripcion.length > 255) {
-            return res.status(400).send("Completá los datos de la denuncia");
+            return volverAConsulta(req, res);
         }
 
         if (Number(usuarioDenunciadoId) === Number(usuarioDenuncianteId)) {
-            return res.status(400).send("No podés denunciar tu propio usuario");
+            return volverAConsulta(req, res);
         }
 
         const usuarioDenunciado = await Usuario.findByPk(usuarioDenunciadoId);
@@ -55,16 +76,7 @@ export const verDenunciasUsuarios = async (req, res) => {
         if (!req.session.usuario.validador) {
             return res.status(403).send("Solo un validador puede ver estas denuncias");
         }
-
-        const denuncias = await Denuncia_usuario.findAll({
-            where: { estado: true },
-            include: [
-                { model: Usuario, as: "denunciante", attributes: ["id", "username"] },
-                { model: Usuario, as: "denunciado", attributes: ["id", "username"] },
-            ],
-            order: [["createdAt", "DESC"]],
-        });
-
+        const denuncias = await Denuncia_usuario.buscarPendientes();
         return res.render("Publicaciones/denunciasUsuarios", { denuncias });
     } catch (error) {
         console.error("Error al cargar las denuncias de usuarios:", error);
@@ -80,7 +92,7 @@ export const resolverDenunciaUsuario = async (req, res) => {
 
         const denunciaId = Number(req.body.denuncia_id);
         if (!Number.isInteger(denunciaId) || denunciaId <= 0) {
-            return res.status(400).send("Denuncia no válida");
+            return volverAConsulta(req, res);
         }
 
         const denuncia = await Denuncia_usuario.findByPk(denunciaId);
@@ -100,13 +112,13 @@ export const resolverDenunciaUsuario = async (req, res) => {
 export const agregarDenunciaImagen = async (req, res) => {
     try {
         const { imagen_id, descripcion, motivo } = req.body;
-        const usuario_id = req.session.usuario.id;
+        const usuario_id = Number(req.session.usuario.id);
         const imagenId = Number(imagen_id);
-        const descripcionNormalizada = typeof descripcion === "string" ? descripcion.trim() : "";
+        const descripcionString = typeof descripcion === "string" ? descripcion.trim() : "";
 
         if (!Number.isInteger(imagenId) || imagenId <= 0 ||
-            !descripcionNormalizada || !motivosPermitidos.has(motivo)) {
-            return res.status(400).send("Faltan datos para realizar la denuncia");
+            !descripcionString || !motivosPermitidos.has(motivo)) {
+            return volverAConsulta(req, res);
         }
 
         const imagen = await Imagen.findByPk(imagenId);
@@ -118,7 +130,7 @@ export const agregarDenunciaImagen = async (req, res) => {
             await Denuncia_imagen.crearDenuncia(
                 imagen.id,
                 usuario_id,
-                descripcionNormalizada,
+                descripcionString,
                 motivo,
                 { transaction }
             );
@@ -147,22 +159,18 @@ export const agregarDenunciaComentario = async (req, res) => {
 
         if (!Number.isInteger(comentarioId) || comentarioId <= 0 ||
             !motivosDenunciaComentario.includes(motivo) || !descripcion || descripcion.length > 255) {
-            return res.status(400).send("Completá un motivo y una descripción válida");
+            return volverAConsulta(req, res);
         }
 
-        const comentario = await Comentario.findByPk(comentarioId, {
-            include: [{
-                model: Imagen,
-                as: "imagen",
-            }],
-        });
+        const comentario = await Comentario.buscarConImagen(comentarioId);
 
+        // si no hay comentario o imagen
         if (!comentario || !comentario.imagen) {
             return res.status(404).send("Comentario no encontrado");
         }
 
         if (Number(comentario.user_id) === Number(usuarioId)) {
-            return res.status(403).send("No podés denunciar tu propio comentario");
+            return volverAConsulta(req, res);
         }
 
         await Denuncia_comentario.create({
@@ -187,32 +195,10 @@ export const agregarDenunciaComentario = async (req, res) => {
 export const verDenunciasComentarios = async (req, res) => {
     try {
         const esValidador = req.session.usuario.validador;
-        const denuncias = await Denuncia_comentario.findAll({
-            where: { estado: true },
-            include: [
-                {
-                    model: Comentario,
-                    as: "comentario",
-                    where: esValidador ? undefined : { user_id: req.session.usuario.id },
-                    include: [{
-                        model: Usuario,
-                        as: "usuario",
-                        attributes: ["id", "username"],
-                    }],
-                },
-                {
-                    model: Publicacion,
-                    as: "publicacion",
-                    attributes: ["id", "titulo"],
-                },
-                {
-                    model: Usuario,
-                    as: "denunciante",
-                    attributes: ["id", "username"],
-                },
-            ],
-            order: [["createdAt", "DESC"]],
-        });
+        const denuncias = await Denuncia_comentario.buscarPendientes(
+            req.session.usuario.id,
+            esValidador
+        );
         return res.render("Publicaciones/denunciasComentarios", { denuncias });
     } catch (error) {
         console.error("Error al cargar las denuncias de comentarios:", error);
@@ -228,7 +214,7 @@ export const resolverDenunciaComentario = async (req, res) => {
 
         const denunciaId = Number(req.body.denuncia_id);
         if (!Number.isInteger(denunciaId) || denunciaId <= 0) {
-            return res.status(400).send("Denuncia no válida");
+            return volverAConsulta(req, res);
         }
 
         const denuncia = await Denuncia_comentario.findByPk(denunciaId);
@@ -249,7 +235,7 @@ export const eliminarComentarioDenunciado = async (req, res) => {
     try {
         const denunciaId = Number(req.body.denuncia_id);
         if (!Number.isInteger(denunciaId) || denunciaId <= 0) {
-            return res.status(400).send("Denuncia no válida");
+            return volverAConsulta(req, res);
         }
 
         const denuncia = await Denuncia_comentario.findByPk(denunciaId);
@@ -290,27 +276,7 @@ export const verDenunciasImagenes = async (req, res) => {
             return res.status(403).send("No tenés permiso para ver estas denuncias");
         }
 
-        const denuncias = await Denuncia_imagen.findAll({
-            where: { estado: "pendiente" },
-            include: [
-                {
-                    model: Imagen,
-                    as: "imagen",
-                    attributes: ["id", "url"],
-                    include: [{
-                        model: Publicacion,
-                        as: "publicacion",
-                        attributes: ["id", "titulo"],
-                    }],
-                },
-                {
-                    model: Usuario,
-                    as: "denunciante",
-                    attributes: ["id", "username"],
-                },
-            ],
-            order: [["createdAt", "DESC"]],
-        });
+        const denuncias = await Denuncia_imagen.buscarPendientes();
         return res.render("Publicaciones/denunciasImagenes", { denuncias });
     } catch (error) {
         console.error("Error al cargar las denuncias de imagenes:", error);
@@ -328,12 +294,10 @@ export const resolverDenunciaImagen = async (req, res) => {
         const accion = req.body.accion;
         if (!Number.isInteger(denunciaId) || denunciaId <= 0 ||
             (accion !== "mantener" && accion !== "bajar")) {
-            return res.status(400).send("Datos de resolución no válidos");
+            return volverAConsulta(req, res);
         }
 
-        const denuncia = await Denuncia_imagen.findByPk(denunciaId, {
-            include: [{ model: Imagen, as: "imagen" }],
-        });
+        const denuncia = await Denuncia_imagen.buscarPorIdConImagen(denunciaId);
         if (!denuncia || !denuncia.imagen) {
             return res.status(404).send("Denuncia no encontrada");
         }
@@ -351,7 +315,7 @@ export const resolverDenunciaImagen = async (req, res) => {
 
         await sequelize.transaction(async (transaction) => {
             await Denuncia_imagen.update(
-                { estado: accion === "bajar" ? "resuelta" : "rechazada" },
+                { estado: accion === "bajar" ? "publicacion bajada" : "publicacion reactivada" },
                 { where: { imagen_id: idsImagenes }, transaction }
             );
 

@@ -1,7 +1,40 @@
 import { Model, DataTypes } from "sequelize";
 import { sequelize } from "../conexion.js";
+import { Comentario } from "./Comentario.js";
+import { Publicacion } from "./Publicacion.js";
+import { Usuario } from "./Usuario.js";
 
-export class Denuncia_comentario extends Model {}
+export class Denuncia_comentario extends Model {
+  static async buscarPendientes(usuarioId, esValidador) {
+    return Denuncia_comentario.findAll({
+      where: { estado: true },
+      include: [
+        {
+          model: Comentario,
+          as: "comentario",
+          // si no es validador, solo se ve los que denuncio el comentario
+          where: esValidador ? undefined : { user_id: usuarioId },
+          include: [{
+            model: Usuario,
+            as: "usuario",
+            attributes: ["id", "username"],
+          }],
+        },
+        {
+          model: Publicacion,
+          as: "publicacion",
+          attributes: ["id", "titulo"],
+        },
+        {
+          model: Usuario,
+          as: "denunciante",
+          attributes: ["id", "username"],
+        },
+      ],
+      order: [["createdAt", "DESC"]],
+    });
+  }
+}
 
 Denuncia_comentario.init(
   {

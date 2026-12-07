@@ -9,7 +9,12 @@ block content
         each mensaje in mensajes
             article.mensaje-item
                 strong= Number(mensaje.emisor_id) === Number(usuario.id) ? "Vos: " : `${contacto.username}: `
-                span= mensaje.texto
+                - const mensajeConEnlace = mensaje.texto.match(/^(.*)\n(\/verPublicacion\/\d+)$/)
+                if mensajeConEnlace
+                    span= mensajeConEnlace[1] + " "
+                    a(href=mensajeConEnlace[2]) Ver publicación
+                else
+                    span= mensaje.texto
                 p= new Date(mensaje.createdAt).toLocaleString("es-AR")
     else
         p Todavía no hay mensajes.

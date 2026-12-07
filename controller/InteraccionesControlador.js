@@ -6,6 +6,7 @@ import { Publicacion } from "../modelos/Publicacion.js";
 import { Imagen } from "../modelos/Imagen.js";
 import { Notificacion } from "../modelos/Notificacion.js";
 import { Usuario } from "../modelos/Usuario.js";
+import { Mensaje } from "../modelos/Mensaje.js";
 
 export const meInteresa = async (req, res) => {
     try {
@@ -36,10 +37,16 @@ export const meInteresa = async (req, res) => {
             return res.status(404).send("Usuario no encontrado");
         }
 
+        await Mensaje.create({
+            emisor_id: usuarioId,
+            receptor_id: publicacion.usuario_id,
+            texto: `Me interesa tu imagen de la publicación "${publicacion.titulo}".\n/verPublicacion/${publicacion.id}`,
+        });
+
         await Notificacion.create({
             usuario_id: publicacion.usuario_id,
             texto: `${interesado.username} está interesado en tu publicación "${publicacion.titulo}"`,
-            enlace: `/perfil/${interesado.id}`,
+            enlace: `/mensajes/${interesado.id}`,
         });
 
         return res.redirect(`/verPublicacion/${publicacion.id}`);
@@ -219,9 +226,10 @@ export const verColeccion = async (req, res) => {
         }
 
         const usuarioId = req.session.usuario ? req.session.usuario.id : null;
+        // ver si es el propietario de la colección
         const esPropietario = Number(coleccion.usuario_id) === Number(usuarioId);
         if (!coleccion.publico && !esPropietario) {
-            return res.status(403).send("Esta colección es privada");
+            return res.status(403).send("Esta colección es de otra persona");
         }
 
         const publicacionesDisponibles = await Publicacion.findAll({

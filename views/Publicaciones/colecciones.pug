@@ -16,6 +16,7 @@ block content
   if colecciones.length === 0
     p Todavía no creaste colecciones.
   else
+    h3 cantidad de colecciones: #{colecciones.length}
     ul
       each coleccion in colecciones
         li.coleccion-item

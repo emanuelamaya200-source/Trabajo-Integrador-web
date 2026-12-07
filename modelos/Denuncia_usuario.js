@@ -1,7 +1,19 @@
 import { Model,  DataTypes } from "sequelize";
 import {sequelize} from "../conexion.js";
+import { Usuario } from "./Usuario.js";
 
-export class Denuncia_usuario extends Model {}
+export class Denuncia_usuario extends Model {
+  static async buscarPendientes() {
+    return Denuncia_usuario.findAll({
+      where: { estado: true },
+      include: [
+        { model: Usuario, as: "denunciante", attributes: ["id", "username"] },
+        { model: Usuario, as: "denunciado", attributes: ["id", "username"] },
+      ],
+      order: [["createdAt", "DESC"]],
+    });
+  }
+}
 
 Denuncia_usuario.init({
   id: {

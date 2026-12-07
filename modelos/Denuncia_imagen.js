@@ -2,8 +2,39 @@ import { DataTypes, Model } from "sequelize";
 import { sequelize } from "../conexion.js";
 import { Imagen } from "./Imagen.js";
 import Publicacion from "./Publicacion.js";
+import { Usuario } from "./Usuario.js";
 
 export class Denuncia_imagen extends Model {
+  static async buscarPendientes() {
+    return Denuncia_imagen.findAll({
+      where: { estado: "pendiente" },
+      include: [
+        {
+          model: Imagen,
+          as: "imagen",
+          attributes: ["id", "url"],
+          include: [{
+            model: Publicacion,
+            as: "publicacion",
+            attributes: ["id", "titulo"],
+          }],
+        },
+        {
+          model: Usuario,
+          as: "denunciante",
+          attributes: ["id", "username"],
+        },
+      ],
+      order: [["createdAt", "DESC"]],
+    });
+  }
+
+  static async buscarPorIdConImagen(id) {
+    return Denuncia_imagen.findByPk(id, {
+      include: [{ model: Imagen, as: "imagen" }],
+    });
+  }
+
   static async crearDenuncia(imagenId, usuarioId, descripcion, motivo, options = {}) {
     return Denuncia_imagen.create({
       imagen_id: imagenId,
