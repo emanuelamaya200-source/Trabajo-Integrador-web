@@ -52,28 +52,26 @@ export const mostrarInicio = async (req, res) => {
             }
         }
 
+        const ordenarPorVotos = (a, b) => b.cantidad - a.cantidad ||
+            b.promedio - a.promedio ||
+            new Date(b.fecha) - new Date(a.fecha);
         const mejorValoradas = imagenes
             .filter((imagen) => imagen.destacada)
-            .sort((a, b) => b.promedio - a.promedio || b.cantidad - a.cantidad);
+            .sort(ordenarPorVotos);
         const otrasImagenes = imagenes
             .filter((imagen) => !imagen.destacada)
             .sort((a, b) => new Date(b.fecha) - new Date(a.fecha));
 
         const destacadas = mejorValoradas.slice(0, 4);
-        const otras = otrasImagenes.slice(0, 2);
-        const elegidas = [...destacadas, ...otras];
-
-        if (elegidas.length < 6) {
-            const idsElegidos = elegidas.map((imagen) => imagen.imagen_id);
-            const restantes = imagenes
-                .filter((imagen) => !idsElegidos.includes(imagen.imagen_id))
-                .sort((a, b) => new Date(b.fecha) - new Date(a.fecha));
-            elegidas.push(...restantes.slice(0, 6 - elegidas.length));
-        }
+        const idsDestacadas = new Set(destacadas.map((imagen) => imagen.imagen_id));
+        const restantes = otrasImagenes.filter((imagen) => !idsDestacadas.has(imagen.imagen_id));
+        destacadas.push(...restantes.splice(0, 4 - destacadas.length));
+        destacadas.sort(ordenarPorVotos);
+        const otras = restantes.slice(0, 2);
 
         return res.render("home", {
-            destacadas: elegidas.filter((imagen) => imagen.destacada),
-            otras: elegidas.filter((imagen) => !imagen.destacada),
+            destacadas,
+            otras,
         });
     } catch (error) {
         console.error("Error al cargar la página de inicio:", error);

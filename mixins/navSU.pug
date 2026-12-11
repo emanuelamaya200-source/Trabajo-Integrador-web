@@ -5,20 +5,12 @@ mixin navSinUsuario(className = "navsinc")
     li
       a(href='/explorar') Explorar
     li
-      input#buscar(type="text", name="Buscar", placeholder="Buscar")
+      form.formulario-busqueda-nav(action="/Buscar" method="GET")
+        input#buscar(type="search" name="texto" placeholder="Buscar")
+        button(type="submit") Buscar
     li
       a(href="/Buscar") Búsqueda avanzada
     li
       a#iniciar(href='/unirse') Iniciar Sesion
     li
       a#registrarse(href='/registro') Registrarse
-
-  script.
-    const buscar = document.querySelector("#buscar");
-    if (buscar) {
-      buscar.addEventListener('keydown', (e) => {
-        if (e.key === 'Enter' && buscar.value.trim()) {
-          window.location.href = `/Buscar/${encodeURIComponent(buscar.value.trim())}`;
-        }
-      });
-    }

@@ -44,6 +44,13 @@ nav {
     margin: 0;
 }
 
+.formulario-busqueda-nav {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin: 0;
+}
+
 .navc a,
 .navsinc a,
 .menu-administrador summary {
@@ -165,6 +172,33 @@ button:hover,
 input[type="submit"]:hover,
 input[type="button"]:hover {
     background: #24485e;
+}
+
+.favorito-guardado {
+    background: #198754;
+    border-color: #198754;
+}
+
+.favorito-guardado:hover {
+    background: #146c43;
+}
+
+.favorito-no-guardado {
+    background: #dc3545;
+    border-color: #dc3545;
+}
+
+.favorito-no-guardado:hover {
+    background: #bb2d3b;
+}
+
+.boton-eliminar-publicacion {
+    background: #dc3545;
+    border-color: #dc3545;
+}
+
+.boton-eliminar-publicacion:hover {
+    background: #bb2d3b;
 }
 
 form {
@@ -363,8 +397,12 @@ article,
 }
 
 #bloque-salir {
-    margin-top: 20px;
+    margin: 0 0 12px;
     text-align: center;
+}
+
+.mis-publicaciones {
+    margin-top: 28px;
 }
 
 #btn-salir {
@@ -455,6 +493,7 @@ article,
 }
 
 .imagen-item {
+    position: relative;
     display: grid;
     grid-template-columns: 90px 1fr;
     gap: 12px;
@@ -474,6 +513,19 @@ article,
     flex-direction: column;
     gap: 6px;
     min-width: 0;
+    padding-right: 28px;
+}
+
+.quitar-imagen {
+    position: absolute;
+    top: 4px;
+    right: 4px;
+    width: 24px;
+    height: 24px;
+    padding: 0;
+    border-radius: 50%;
+    font-size: 18px;
+    line-height: 1;
 }
 
 .opciones-imagen label {
@@ -481,6 +533,11 @@ article,
     align-items: center;
     gap: 8px;
     margin: 4px 0;
+}
+
+.comprado {
+    color: #16803c;
+    font-weight: 700;
 }
 
 #listaEtiquetas {
@@ -611,6 +668,19 @@ dialog.reporte {
     padding: 20px;
     border: 1px solid #c9cecf;
     border-radius: 6px;
+}
+
+dialog.reporte-comentario {
+    width: min(480px, calc(100% - 24px));
+    padding: 20px;
+    border: 1px solid #c9cecf;
+    border-radius: 6px;
+}
+
+dialog.reporte-comentario form {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
 }
 
 dialog::backdrop {

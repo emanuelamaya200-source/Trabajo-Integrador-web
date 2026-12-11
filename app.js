@@ -28,7 +28,7 @@ await conectar();
 await Sincronizar();
 
 // limite de tamaño
-app.use(express.json({ limit: '10mb' }));
+app.use(express.json({ limit: '20mb' }));
 app.use(express.urlencoded({ limit: '10mb', extended: true }));
 
 app.use(session({
@@ -53,8 +53,6 @@ app.set('views', './views');
 
 // MIDDLEWARES
 app.use(express.static('public'));
-app.use(express.json());
-app.use(express.urlencoded({ extended: true }));
 
 // para usar las rutas en un router
 app.use(RegYLogin);

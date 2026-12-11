@@ -2,6 +2,7 @@ import { UniqueConstraintError } from "sequelize";
 import { Favoritos } from "../modelos/Favoritos.js";
 import { Compra } from "../modelos/Compra.js";
 import { Coleccion } from "../modelos/Coleccion.js";
+import { ColeccionPublicacion } from "../modelos/ColeccionPublicacion.js";
 import { Publicacion } from "../modelos/Publicacion.js";
 import { Imagen } from "../modelos/Imagen.js";
 import { Notificacion } from "../modelos/Notificacion.js";
@@ -232,15 +233,9 @@ export const verColeccion = async (req, res) => {
             return res.status(403).send("Esta colección es de otra persona");
         }
 
-        const publicacionesDisponibles = await Publicacion.findAll({
-            where: { estado: true, bloqueada_por_denuncia: false },
-            attributes: ["id", "titulo"],
-        });
-
         return res.render("Publicaciones/coleccion", {
             coleccion,
             esPropietario,
-            publicacionesDisponibles,
         });
     } catch (error) {
         console.error("Error al cargar la colección:", error);
@@ -260,8 +255,13 @@ export const agregarPublicacionColeccion = async (req, res) => {
             return res.status(404).send("Publicación no encontrada");
         }
 
-        await coleccion.addPublicacion(publicacion);
-        return res.redirect(`/coleccion/${coleccion.id}`);
+        await ColeccionPublicacion.findOrCreate({
+            where: {
+                coleccion_id: coleccion.id,
+                publicacion_id: publicacion.id,
+            },
+        });
+        return res.redirect(`/verPublicacion/${publicacion.id}`);
     } catch (error) {
         console.error("Error al agregar a la colección:", error);
         return res.status(500).send("No se pudo agregar la publicación");

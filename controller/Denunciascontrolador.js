@@ -138,7 +138,7 @@ export const agregarDenunciaImagen = async (req, res) => {
             await Denuncia_imagen.revisarDenuncias(imagen.id, { transaction });
         });
 
-        return res.redirect(`/verPublicacion/${imagen.post_id}`);
+        return res.redirect("/explorar?reporte=enviado");
     } catch (error) {
         if (error instanceof UniqueConstraintError) {
             return res.status(409).send("Ya denunciaste esta imagen");

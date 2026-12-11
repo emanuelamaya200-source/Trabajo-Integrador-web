@@ -1,24 +1,28 @@
 mixin publicaciones(item)
-  a(href=`/verPublicacion/${item.id}` target="_blank" class="enlace-publicacion")
-    div.publicaciones
-      if item.imagenes && item.imagenes.length > 0     
-        div.apilarimagenes
-          ul
-            each val in item.imagenes
-              li
-                img(src=val.url, alt="publicacion")
-                if val.Precio !== null && val.Precio !== undefined
-                  p.precio-imagen Precio: $#{Number(val.Precio).toLocaleString('es-AR')}
-      else
-        p imagen no encontrada
-          
-      h1= item.titulo
-      p= item.descripcion
+  div.publicaciones
+    if item.imagenes && item.imagenes.length > 0
+      div.apilarimagenes
+        ul
+          each val in item.imagenes
+            li
+              img(src=val.url, alt="publicacion")
+              if val.Precio !== null && val.Precio !== undefined
+                p.precio-imagen Precio: $#{Number(val.Precio).toLocaleString('es-AR')}
+    else
+      p imagen no encontrada
 
-      if item.etiquetas && item.etiquetas.length > 0
-        div.etiquetas-contenedor   
-          ul
-            each etiqueta in item.etiquetas
-              li= etiqueta.nombre
-      else
-        p.sin-etiquetas Sin etiquetas
+    h1
+      a(href=`/verPublicacion/${item.id}`)= item.titulo
+    p= item.descripcion
+
+    if item.etiquetas && item.etiquetas.length > 0
+      div.etiquetas-contenedor
+        ul
+          each etiqueta in item.etiquetas
+            li= etiqueta.nombre
+    else
+      p.sin-etiquetas Sin etiquetas
+
+    if usuario && usuario.id == item.usuario_id
+      form(action=`/eliminarPublicacion/${item.id}` method="POST" onsubmit="return confirm('¿Eliminar esta publicación?')")
+        button.boton-eliminar-publicacion(type="submit") Eliminar publicación

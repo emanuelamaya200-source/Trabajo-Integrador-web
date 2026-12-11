@@ -7,6 +7,7 @@ import * as mensajes from "../controller/MensajesControlador.js"
 const router = express.Router();
 
 router.get("/perfil/:id", requireAuth, per.mostrarPerfil)
+router.get("/misPublicaciones", requireAuth, per.verMisPublicaciones)
 router.post("/cambiarfotodeperfil", requireAuth, per.cambiarFotoDePerfil)
 router.post("/seguirUsuario/:id", requireAuth, per.seguirUsuario)
 router.post("/dejarDeSeguirUsuario/:id", requireAuth, per.dejarDeSeguirUsuario)

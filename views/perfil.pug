@@ -1,21 +1,25 @@
 extends ./layout
+include ../mixins/publicaciones.pug
 
 block content 
     div#fdp
-        img(src=usuario.foto_de_perfil alt="fotodeperfil")
-        h1= usuario.username
+        img(src=perfil.foto_de_perfil alt="fotodeperfil")
+        h1= perfil.username
+        if esMiPerfil
+            div#bloque-salir
+                button#btn-salir(type="button") Cerrar Sesión
         if !esMiPerfil
-            a(href=`/mensajes/${usuario.id}`) Enviar mensaje
+            a(href=`/mensajes/${perfil.id}`) Enviar mensaje
             if yaSigue
                 form
-                    input#user(type="hidden", name="id_usuario", value=usuario.id)
+                    input#user(type="hidden", name="id_usuario", value=perfil.id)
                     input#dejarDeSeguir(type="button", value="Dejar de seguir")
             else
                 form
-                    input#user(type="hidden", name="id_usuario", value=usuario.id)
+                    input#user(type="hidden", name="id_usuario", value=perfil.id)
                     input#seguir(type="button", name="seguir", value="Seguir")
             form(action="/denunciarUsuario" method="POST")
-                input(type="hidden" name="usuario_id" value=usuario.id)
+                input(type="hidden" name="usuario_id" value=perfil.id)
                 label(for="motivoDenunciaUsuario") Motivo de la denuncia
                 select#motivoDenunciaUsuario(name="motivo" required)
                     option(value="") Elegí un motivo
@@ -72,10 +76,10 @@ block content
             }
 
     div#seguidos.fila
-        h2 Seguidos (#{usuario.seguidos.length})
+        h2 Seguidos (#{perfil.seguidos.length})
         ul
-            if usuario.seguidos && usuario.seguidos.length > 0
-                each item in usuario.seguidos
+            if perfil.seguidos && perfil.seguidos.length > 0
+                each item in perfil.seguidos
                     li.fila-usuario
                         img.mini-foto(src=item.foto_de_perfil alt="foto")
                         span= item.username
@@ -83,10 +87,10 @@ block content
                 li No Hay Seguidos
                 
     div#seguidores.fila
-        h2 Seguidores (#{usuario.seguidores.length})
+        h2 Seguidores (#{perfil.seguidores.length})
         ul
-            if usuario.seguidores && usuario.seguidores.length > 0
-                each item in usuario.seguidores
+            if perfil.seguidores && perfil.seguidores.length > 0
+                each item in perfil.seguidores
                     li.fila-usuario
                         img.mini-foto(src=item.foto_de_perfil alt="foto")
                         span= item.username
@@ -96,11 +100,11 @@ block content
     div.fila.divisor
         div#mas   
             h2 Información
-            p Usuario = #{usuario.username}
+            p Usuario = #{perfil.username}
             if esMiPerfil
-                p Mail = #{usuario.email}
-            p Estado = #{usuario.estado ? 'Activo' : 'Inactivo'}
-            p Ofertas = #{usuario.ofertas ? 'Sí' : 'No'}
+                p Mail = #{perfil.email}
+            p Estado = #{perfil.estado ? 'Activo' : 'Inactivo'}
+            p Ofertas = #{perfil.ofertas ? 'Sí' : 'No'}
         
         if esMiPerfil
             div#cambiar
@@ -109,10 +113,6 @@ block content
                     input#imagen(type="file", name="imagen" accept="image/*")
                     input(type="hidden", name="id_perfil")
                     button(type="submit") Guardar Foto
-
-    if esMiPerfil
-        div#bloque-salir
-            button#btn-salir(type="button") Cerrar Sesión
 
     if esMiPerfil
         script.
@@ -126,7 +126,6 @@ block content
                     const archivo = imagen.files[0];
                     if (!archivo) return; 
                     const lector = new FileReader();
-                    lector.readAsDataURL(archivo);
                     lector.onload = () => {
                         const base64Resultado = lector.result; 
 
@@ -146,6 +145,7 @@ block content
                         })
                         .catch(err => console.error("Error en la petición:", err));
                     };
+                    lector.readAsDataURL(archivo);
                 });
             }
 
@@ -166,3 +166,13 @@ block content
                     }
                 });
             }
+
+    if esMiPerfil
+        section.mis-publicaciones
+            h2 Mis publicaciones
+            if publicaciones.length > 0
+                each publicacion in publicaciones
+                    +publicaciones(publicacion)
+                a(href="/misPublicaciones") Ver todas mis publicaciones
+            else
+                p Todavía no publicaste nada.

@@ -15,21 +15,66 @@ export const mostrarPerfil = async (req, res) => {
         if (!data) {
             return res.status(404).send("Usuario no encontrado");
         }
-        const esMiPerfil = req.session.usuario && req.session.usuario.id == idPerfil;
-        const yaSigue = req.session.usuario && (data.seguidores || []).some(
-            (seguidor) => Number(seguidor.id) === Number(req.session.usuario.id)
+        const usuarioSesion = req.session.usuario;
+        const esMiPerfil = Number(usuarioSesion.id) === Number(idPerfil);
+        const yaSigue = (data.seguidores || []).some(
+            (seguidor) => Number(seguidor.id) === Number(usuarioSesion.id)
         );
+        const publicaciones = esMiPerfil
+            ? await Publicacion.findAll({
+                where: {
+                    usuario_id: idPerfil,
+                    estado: true,
+                    bloqueada_por_denuncia: false,
+                },
+                include: [
+                    { model: Imagen, as: "imagenes" },
+                    {
+                        model: Etiqueta,
+                        as: "etiquetas",
+                        through: { attributes: [] },
+                    },
+                ],
+                order: [["createdAt", "DESC"]],
+                limit: 4,
+            })
+            : [];
 
-        console.log(JSON.stringify(data, null, 2));
-        res.render("perfil", { 
-            usuario: data, 
+        return res.render("perfil", {
+            perfil: data,
             esMiPerfil: esMiPerfil,
             yaSigue,
+            publicaciones,
         }); 
-        
     } catch (error) {
-        console.log("Error al cargar perfil:", error);
-        res.status(500).send("Error interno del servidor");
+        console.error("Error al cargar perfil:", error);
+        return res.status(500).send("Error interno del servidor");
+    }
+};
+
+export const verMisPublicaciones = async (req, res) => {
+    try {
+        const publicaciones = await Publicacion.findAll({
+            where: {
+                usuario_id: req.session.usuario.id,
+                estado: true,
+                bloqueada_por_denuncia: false,
+            },
+            include: [
+                { model: Imagen, as: "imagenes" },
+                {
+                    model: Etiqueta,
+                    as: "etiquetas",
+                    through: { attributes: [] },
+                },
+            ],
+            order: [["createdAt", "DESC"]],
+        });
+
+        return res.render("Publicaciones/misPublicaciones", { publicaciones });
+    } catch (error) {
+        console.error("Error al cargar tus publicaciones:", error);
+        return res.status(500).send("No se pudieron cargar tus publicaciones");
     }
 };
 
@@ -197,7 +242,7 @@ export const cargarExplorar = async (req, res) => {
                 {
                     model: Imagen,
                     as: 'imagenes',
-                    attributes: ['Precio'],
+                    attributes: ['id', 'url', 'Precio'],
                     where: usuarioLogueado ? undefined : { copyrigth: false },
                     required: !usuarioLogueado,
                 },
@@ -210,7 +255,8 @@ export const cargarExplorar = async (req, res) => {
             order: [['createdAt', 'DESC']]
         });
         res.render("explorar", {
-            publicaciones: publicaciones
+            publicaciones,
+            reporteEnviado: req.query.reporte === "enviado",
         });
 
     } catch (error) {

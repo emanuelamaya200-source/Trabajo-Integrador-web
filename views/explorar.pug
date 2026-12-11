@@ -3,6 +3,9 @@ extends ./layout
 block content
     div.contenedor-explorar
         h1 Explorar Publicaciones
+
+        if reporteEnviado
+            p Reporte enviado. Gracias por avisarnos.
         
         if publicaciones && publicaciones.length > 0
             each post in publicaciones
@@ -21,6 +24,7 @@ block content
                         p= post.descripcion
                         if post.imagenes
                             each imagen in post.imagenes
+                                img(src=imagen.url alt=post.titulo width="180")
                                 if imagen.Precio !== null && imagen.Precio !== undefined
                                     p Precio: $#{Number(imagen.Precio).toLocaleString('es-AR')}
                     

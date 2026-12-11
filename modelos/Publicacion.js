@@ -42,28 +42,27 @@ static async crearPublicacion(ptitulo, pdescripcion, etiquetas, idUsuario) {
       if (filtros.texto) {
         condiciones.push({
           [Op.or]: [
-            { titulo: { [Op.like]: `%${filtros.texto}%` } },
-            { descripcion: { [Op.like]: `%${filtros.texto}%` } },
-            { '$etiquetas.nombre$': { [Op.like]: `%${filtros.texto}%` } }
+            { titulo: { [Op.iLike]: `%${filtros.texto}%` } },
+            { descripcion: { [Op.iLike]: `%${filtros.texto}%` } },
+            { '$etiquetas.nombre$': { [Op.iLike]: `%${filtros.texto}%` } }
           ]
         });
       }
       if (filtros.titulo) {
-        condiciones.push({ titulo: { [Op.like]: `%${filtros.titulo}%` } });
+        condiciones.push({ titulo: { [Op.iLike]: `%${filtros.titulo}%` } });
       }
       if (filtros.descripcion) {
-        condiciones.push({ descripcion: { [Op.like]: `%${filtros.descripcion}%` } });
+        condiciones.push({ descripcion: { [Op.iLike]: `%${filtros.descripcion}%` } });
       }
       if (filtros.etiqueta) {
-        condiciones.push({ '$etiquetas.nombre$': { [Op.like]: `%${filtros.etiqueta}%` } });
+        condiciones.push({ '$etiquetas.nombre$': { [Op.iLike]: `%${filtros.etiqueta}%` } });
       }
 
       if (condiciones.length === 0) {
         return { cantidad: 0, fila: [] };
       }
 
-      const publicacionesCoincidentes = await Publicacion.findAll({
-        attributes: ['id'],
+      const { count, rows } = await Publicacion.findAndCountAll({
         where: {
           estado: true,
           bloqueada_por_denuncia: false,
@@ -71,42 +70,23 @@ static async crearPublicacion(ptitulo, pdescripcion, etiquetas, idUsuario) {
         },
         include: [
           {
-            model: Etiqueta,
-            as: 'etiquetas',
-            attributes: [],
-            through: { attributes: [] }
-          }
-        ],
-        subQuery: false,
-        raw: true
-      });
-
-      const ids = publicacionesCoincidentes.map(p => p.id);
-
-      if (ids.length === 0) {
-        return { cantidad: 0, fila: [] };
-      }
-
-      const { count, rows } = await Publicacion.findAndCountAll({
-        where: {
-          id: { [Op.in]: ids },
-          estado: true,
-          bloqueada_por_denuncia: false
-        },
-        include: [
-          {
             model: Imagen,
             as: 'imagenes',
             where: logueado ? undefined : { copyrigth: false }
           },
-          { model: Etiqueta, as: 'etiquetas' }
+          {
+            model: Etiqueta,
+            as: 'etiquetas',
+            through: { attributes: [] }
+          }
         ],
-        distinct: true
+        distinct: true,
+        col: 'id'
       });
 
       return { cantidad: count, fila: rows };
     } catch (err) {
-      console.error("Error en el motor de búsqueda de 2 pasos:", err);
+      console.error("Error en el motor de búsqueda:", err);
       throw err;
     }
   }

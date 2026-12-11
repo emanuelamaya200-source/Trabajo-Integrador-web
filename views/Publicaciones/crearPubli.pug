@@ -45,6 +45,17 @@ block content
           opciones.className = 'opciones-imagen';
           const nombre = document.createElement('strong');
           nombre.textContent = imagen.name;
+          const quitar = document.createElement('button');
+          quitar.type = 'button';
+          quitar.className = 'quitar-imagen';
+          quitar.setAttribute('aria-label', 'Quitar imagen');
+          quitar.title = 'Quitar imagen';
+          quitar.textContent = '×';
+          quitar.addEventListener('click', () => {
+            const indice = imagenes.indexOf(item);
+            if (indice !== -1) imagenes.splice(indice, 1);
+            tarjeta.remove();
+          });
 
           const copyrightLabel = document.createElement('label');
           const copyrightCheck = document.createElement('input');
@@ -85,7 +96,7 @@ block content
             item.precio = precio.value === '' ? null : Number(precio.value);
           });
 
-          opciones.append(nombre, copyrightLabel, licencia, marcaAgua, precioLabel, precio);
+          opciones.append(nombre, quitar, copyrightLabel, licencia, marcaAgua, precioLabel, precio);
           tarjeta.append(vista, opciones);
           listaImagenes.appendChild(tarjeta);
         };
@@ -122,10 +133,10 @@ block content
     async function marcarImagen(item) {
       if (!item.copyright) return item;
       const foto = new Image();
-      foto.src = item.base64;
       await new Promise((resolve, reject) => {
         foto.onload = resolve;
         foto.onerror = reject;
+        foto.src = item.base64;
       });
       const canvas = document.createElement('canvas');
       canvas.width = foto.width;

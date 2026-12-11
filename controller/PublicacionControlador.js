@@ -1,5 +1,9 @@
 import Publicacion from '../modelos/Publicacion.js';
 import { Imagen } from '../modelos/Imagen.js';
+import { Compra } from '../modelos/Compra.js';
+import { Favoritos } from '../modelos/Favoritos.js';
+import { Coleccion } from '../modelos/Coleccion.js';
+import { Usuario } from '../modelos/Usuario.js';
 
 export const mostrarFormulario = (req, res) => {
     res.render("Publicaciones/crearPubli");
@@ -113,6 +117,56 @@ export const buscarPublicaciones = async (req, res) => {
     }
 };
 
+export const eliminarPublicacion = async (req, res) => {
+    try {
+        const publicacionId = Number(req.params.id);
+        if (!Number.isInteger(publicacionId) || publicacionId <= 0) {
+            return res.status(400).send("Publicación no válida");
+        }
+
+        const publicacion = await Publicacion.findByPk(publicacionId);
+        if (!publicacion) {
+            return res.status(404).send("Publicación no encontrada");
+        }
+        if (Number(publicacion.usuario_id) !== Number(req.session.usuario.id)) {
+            return res.status(403).send("Solo el autor puede eliminar la publicación");
+        }
+
+        publicacion.estado = false;
+        await publicacion.save();
+        return res.redirect(`/perfil/${req.session.usuario.id}`);
+    } catch (error) {
+        console.error("Error al eliminar publicación:", error);
+        return res.status(500).send("No se pudo eliminar la publicación");
+    }
+};
+
+export const verPublicacionesParaValidar = async (req, res) => {
+    try {
+        if (!req.session.usuario.validador) {
+            return res.status(403).send("Solo un validador puede ver estas publicaciones");
+        }
+
+        const publicaciones = await Publicacion.findAll({
+            where: { EnviarAValidar: true },
+            include: [
+                { model: Imagen, as: "imagenes", attributes: ["id", "url"] },
+                {
+                    model: Usuario,
+                    as: "creador",
+                    attributes: ["id", "username"],
+                },
+            ],
+            order: [["createdAt", "DESC"]],
+        });
+
+        return res.render("Publicaciones/publicacionesParaValidar", { publicaciones });
+    } catch (error) {
+        console.error("Error al cargar publicaciones para validar:", error);
+        return res.status(500).send("No se pudieron cargar las publicaciones");
+    }
+};
+
 export const verUnaPublicacion = async (req, res) => {
     try {
         const { id } = req.params;
@@ -122,6 +176,37 @@ export const verUnaPublicacion = async (req, res) => {
 
         if (!publicacion) {
             return res.status(404).send("Publicación no encontrada");
+        }
+
+        let yaComprada = false;
+        let yaFavorita = false;
+        let coleccionesDisponibles = [];
+        let tieneColecciones = false;
+
+        if (usuarioLogueado) {
+            const usuarioId = req.session.usuario.id;
+            const [compra, favorito, colecciones] = await Promise.all([
+                Compra.findOne({ where: { post_id: id, user_id: usuarioId } }),
+                Favoritos.findOne({ where: { usuario_id: usuarioId, publicacion_id: id } }),
+                Coleccion.findAll({
+                    where: { usuario_id: usuarioId },
+                    attributes: ["id", "titulo"],
+                    include: [{
+                        model: Publicacion,
+                        as: "publicaciones",
+                        attributes: ["id"],
+                        through: { attributes: [] },
+                        where: { id },
+                        required: false,
+                    }],
+                }),
+            ]);
+            yaComprada = Boolean(compra);
+            yaFavorita = Boolean(favorito);
+            tieneColecciones = colecciones.length > 0;
+            coleccionesDisponibles = colecciones.filter(
+                (coleccion) => coleccion.publicaciones.length === 0
+            );
         }
 
         const publicacionJSON = publicacion.toJSON();
@@ -137,7 +222,11 @@ export const verUnaPublicacion = async (req, res) => {
 
         return res.render("Publicaciones/publicacion", {   
             objetoJSON: publicacionJSON, 
-            valorizacionesArreglo: valorizaciones
+            valorizacionesArreglo: valorizaciones,
+            yaComprada: Boolean(yaComprada),
+            yaFavorita,
+            coleccionesDisponibles,
+            tieneColecciones,
         });
 
     } catch (err) {

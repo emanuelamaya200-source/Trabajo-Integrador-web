@@ -8,7 +8,9 @@ mixin nav(className = "navc")
       li
         a(href='/contenidoSeguidos') Contenido de seguidos
     li
-      input#buscar(type="text", name="Buscar", placeholder="Buscar")
+      form.formulario-busqueda-nav(action="/Buscar" method="GET")
+        input#buscar(type="search" name="texto" placeholder="Buscar")
+        button(type="submit") Buscar
     li
       a(href="/Buscar") Búsqueda avanzada
     li
@@ -32,16 +34,7 @@ mixin nav(className = "navc")
         details.menu-administrador
           summary Opciones de administrador
           div.opciones-administrador
+            a(href="/publicacionesParaValidar") Publicaciones para validar
             a(href="/denunciasComentarios") Denuncias de comentarios
             a(href="/denunciasImagenes") Denuncias de imágenes
             a(href="/denunciasUsuarios") Denuncias de usuarios
-
-  script.
-    const buscar = document.querySelector("#buscar");
-    if (buscar) {
-      buscar.addEventListener('keydown', (e) => {
-        if (e.key === 'Enter' && buscar.value.trim()) {
-          window.location.href = `/Buscar/${encodeURIComponent(buscar.value.trim())}`;
-        }
-      });
-    }

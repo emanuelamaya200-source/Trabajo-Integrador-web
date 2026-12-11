@@ -12,6 +12,8 @@ router.post("/CrearPublicacion", requireAuth, controller.crearPublicacion);
 
 //buscar publicacion
 router.get("/Buscar", controller.buscarPublicaciones);
+router.post("/eliminarPublicacion/:id", requireAuth, controller.eliminarPublicacion);
+router.get("/publicacionesParaValidar", requireAuth, controller.verPublicacionesParaValidar);
 
 //ver una sola publicacion
 router.get("/verPublicacion/:id", controller.verUnaPublicacion);

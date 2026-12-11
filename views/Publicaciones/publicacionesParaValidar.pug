@@ -1,0 +1,18 @@
+extends ../layout
+
+block content
+  h1 Publicaciones para validar
+
+  if publicaciones.length === 0
+    p No hay publicaciones pendientes de validación.
+  else
+    each publicacion in publicaciones
+      article
+        h2= publicacion.titulo
+        if publicacion.creador
+          p Autor: #{publicacion.creador.username}
+        p= publicacion.descripcion
+        if publicacion.imagenes && publicacion.imagenes.length > 0
+          each imagen in publicacion.imagenes
+            img.imagen-denunciada(src=imagen.url alt=publicacion.titulo)
+        a(href=`/verPublicacion/${publicacion.id}`) Revisar publicación

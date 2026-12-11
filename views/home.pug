@@ -5,8 +5,6 @@ block content
 
     if destacadas.length > 0
         h2 Imágenes destacadas
-        p Se destacan las imágenes con promedio de 7 o más y al menos 3 votos.
-        p Se muestran hasta 4 destacadas y 2 recientes; si faltan, se completa con las siguientes imágenes disponibles.
         div.portada-lista
             each imagen in destacadas
                 div.portada-tarjeta
@@ -18,7 +16,6 @@ block content
                         p Autor: #{imagen.creador.username}
     else
         h2 Imágenes destacadas
-        p Todavía no hay imágenes con suficientes votos y buena valoración.
 
     if otras.length > 0
         h2 Otras imágenes

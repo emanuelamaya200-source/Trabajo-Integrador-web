@@ -38,35 +38,56 @@ mixin publicacion(item,mensaje)
       p= item.descripcion
       if usuario
         form(action="/alternarFavorito/" + item.id method="POST")
-          button(type="submit") Agregar o quitar de favoritos
+          if yaFavorita
+            button.favorito-guardado(type="submit") Guardado en favoritos
+          else
+            button.favorito-no-guardado(type="submit") Guardar a favoritos
+
+        if coleccionesDisponibles.length > 0
+          form.formulario-agregar-coleccion(action="/agregarPublicacionColeccion" method="POST")
+            input(type="hidden" name="publicacion_id" value=item.id)
+            label(for="coleccion_id") Agregar a colección
+            select#coleccion_id(name="coleccion_id" required)
+              each coleccion in coleccionesDisponibles
+                option(value=coleccion.id)= coleccion.titulo
+            button(type="submit") Agregar
+        else if tieneColecciones
+          p Esta publicación ya está en todas tus colecciones.
+        else
+          p
+            a(href="/misColecciones") Creá una colección para guardar esta publicación.
+
         - var sePuedeComprar = false
         if item.imagenes
           each imagen in item.imagenes
             if Number(imagen.Precio) > 0
               - sePuedeComprar = true
-        if sePuedeComprar
-          form(action="/comprarPublicacion/" + item.id method="POST")
-            button(type="submit") Comprar publicación
-      button.abrir reportar
+        if sePuedeComprar && Number(usuario.id) != Number(item.usuario_id)
+          if yaComprada
+            p.comprado Comprado
+          else
+            form(action="/comprarPublicacion/" + item.id method="POST")
+              button(type="submit") Comprar publicación
+      if usuario
+        button.abrir reportar
 
       if item.etiquetas && item.etiquetas.length > 0
         ul
           each etq in item.etiquetas
             li= etq.nombre
 
-    div.oculto
-      dialog.reporte
-        h2 formulario de reporte
-        form.formulariodereporte(action="/denunciarImagen" method="POST")
-          input.inputImagenDenuncia(type="hidden" name="imagen_id" value="")
-          label(for="motivo") Motivo del reporte
-          select#motivo(name="motivo" required)
-            option(value="Copyright") Copyright
-            option(value="Inapropiado") contenido inapropiado
-          label(for="descripcion") Mas informacion
-          textarea#descripcion(name="descripcion" required placeholder="Cuentanos mas")
-          button(type="submit") Enviar
-
+      if usuario
+        dialog.reporte
+          h2 formulario de reporte
+          form.formulariodereporte(action="/denunciarImagen" method="POST")
+            input.inputImagenDenuncia(type="hidden" name="imagen_id" value="")
+            label(for="motivo") Motivo del reporte
+            select#motivo(name="motivo" required)
+              option(value="Copyright") Copyright
+              option(value="Inapropiado") contenido inapropiado
+            label(for="descripcion") Mas informacion
+            textarea#descripcion(name="descripcion" required placeholder="Cuentanos mas")
+            button(type="submit") Enviar
 
     div#publicacioncomentarios
       div
@@ -88,6 +109,23 @@ mixin publicacion(item,mensaje)
           input(type='submit' value='Comentar')
       else
         p Iniciá sesión para comentar.
+
+      if usuario
+        dialog.reporte-comentario
+          h2 Denunciar comentario
+          form(action="/denunciarComentario" method="POST")
+            input#comentarioDenunciadoId(type="hidden" name="comentario_id")
+            label(for="motivoDenunciaComentario") Motivo
+            select#motivoDenunciaComentario(name="motivo" required)
+              option(value="") Elegí un motivo
+              option(value="Inapropiado") Contenido inapropiado
+              option(value="Spam") Spam
+              option(value="Ofensivo") Contenido ofensivo
+              option(value="Otro") Otro
+            label(for="descripcionDenunciaComentario") Descripción
+            textarea#descripcionDenunciaComentario(name="descripcion" maxlength="255" required placeholder="Explicá por qué denunciás este comentario")
+            button(type="submit") Enviar denuncia
+            button.cerrar-reporte-comentario(type="button") Cancelar
 
     script.
       (function() {
@@ -115,6 +153,7 @@ mixin publicacion(item,mensaje)
         const botonEstadoComentarios = document.querySelector(".botonEstadoComentarios");
         const seguirAutor = document.querySelector("#seguirautor");
         const reporte = document.querySelector(".reporte");
+        const reporteComentario = document.querySelector(".reporte-comentario");
         const abrir = document.querySelector(".abrir");
 
         if (rangevoto && txtvoto) {
@@ -228,38 +267,14 @@ mixin publicacion(item,mensaje)
               if (usuarioActualId !== null &&
                   Number(c.user_id) !== Number(usuarioActualId) &&
                   Number(c.user_id) !== Number(creadorId)) {
-                const formulario = document.createElement("form");
-                formulario.method = "POST";
-                formulario.action = "/denunciarComentario";
-
-                const idComentario = document.createElement("input");
-                idComentario.type = "hidden";
-                idComentario.name = "comentario_id";
-                idComentario.value = c.id;
-                formulario.appendChild(idComentario);
-
-                const motivo = document.createElement("select");
-                motivo.name = "motivo";
-                motivo.required = true;
-                motivo.innerHTML = "<option value=''>Elegí un motivo</option>" +
-                  "<option value='Inapropiado'>Contenido inapropiado</option>" +
-                  "<option value='Spam'>Spam</option>" +
-                  "<option value='Ofensivo'>Contenido ofensivo</option>" +
-                  "<option value='Otro'>Otro</option>";
-                formulario.appendChild(motivo);
-
-                const descripcion = document.createElement("textarea");
-                descripcion.name = "descripcion";
-                descripcion.maxLength = 255;
-                descripcion.required = true;
-                descripcion.placeholder = "Explicá por qué denunciás este comentario";
-                formulario.appendChild(descripcion);
-
-                const enviarDenuncia = document.createElement("button");
-                enviarDenuncia.type = "submit";
-                enviarDenuncia.textContent = "Denunciar comentario";
-                formulario.appendChild(enviarDenuncia);
-                comentario.appendChild(formulario);
+                const botonDenuncia = document.createElement("button");
+                botonDenuncia.type = "button";
+                botonDenuncia.textContent = "Denunciar comentario";
+                botonDenuncia.addEventListener("click", function() {
+                  document.querySelector("#comentarioDenunciadoId").value = c.id;
+                  reporteComentario.showModal();
+                });
+                comentario.appendChild(botonDenuncia);
               }
 
               cajaCmts.appendChild(comentario);
@@ -292,6 +307,12 @@ mixin publicacion(item,mensaje)
         if (abrir && reporte) {
           abrir.addEventListener("click", function() {
             reporte.showModal();
+          });
+        }
+        const cerrarReporteComentario = document.querySelector(".cerrar-reporte-comentario");
+        if (cerrarReporteComentario && reporteComentario) {
+          cerrarReporteComentario.addEventListener("click", function() {
+            reporteComentario.close();
           });
         }
       })();
