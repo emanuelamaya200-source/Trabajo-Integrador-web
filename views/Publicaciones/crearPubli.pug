@@ -33,18 +33,22 @@ block content
         const reader = new FileReader();
         reader.readAsDataURL(imagen);
         reader.onload = (ev) => {
+          // crear un objeto de imagen
           const item = { base64: ev.target.result, nombre: imagen.name, copyright: false, licencia: '', marcaAgua: '', precio: null };
           imagenes.push(item);
-
+          // Crear elementos para mostrar la imagen y sus opciones
           const tarjeta = document.createElement('div');
           tarjeta.className = 'imagen-item';
+          // mostrar imagen
           const vista = document.createElement('img');
           vista.src = item.base64;
           vista.alt = imagen.name;
+          // opciones
           const opciones = document.createElement('div');
           opciones.className = 'opciones-imagen';
           const nombre = document.createElement('strong');
           nombre.textContent = imagen.name;
+          // boton de quitar imagen
           const quitar = document.createElement('button');
           quitar.type = 'button';
           quitar.className = 'quitar-imagen';
@@ -57,6 +61,7 @@ block content
             tarjeta.remove();
           });
 
+          // licencia y marca de agua
           const copyrightLabel = document.createElement('label');
           const copyrightCheck = document.createElement('input');
           copyrightCheck.type = 'checkbox';
@@ -70,8 +75,8 @@ block content
           marcaAgua.hidden = true;
           copyrightCheck.addEventListener('change', () => {
             item.copyright = copyrightCheck.checked;
-            licencia.hidden = !copyrightCheck.checked;
-            marcaAgua.hidden = !copyrightCheck.checked;
+            licencia.hidden = !copyrightCheck.checked; // si esta true, esconder el input de licencia
+            marcaAgua.hidden = !copyrightCheck.checked; // si esta true, esconder el input de marca de agua
             marcaAgua.required = copyrightCheck.checked;
           });
           licencia.addEventListener('input', () => { item.licencia = licencia.value; });
@@ -84,6 +89,7 @@ block content
           const precio = document.createElement('input');
           precio.type = 'number';
           precio.min = '0';
+          precio.max = '100000';
           precio.step = '1';
           precio.placeholder = 'Precio';
           precio.hidden = true;

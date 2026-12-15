@@ -2,7 +2,7 @@ import { Model, DataTypes } from "sequelize";
 import { sequelize } from "../conexion.js";
 
 export class Imagen extends Model {
-  static async crearImagen(post, purl, pcopyright, plicencia, pprecio) {
+  static async crearImagen(post, purl, pcopyright, plicencia, pprecio, options = {}) {
     try {
       const Ima = Imagen.build({            
         post_id: post,
@@ -11,7 +11,7 @@ export class Imagen extends Model {
         copyrigth: pcopyright,
         Precio: pprecio ?? null,
       });
-      await Ima.save();
+      await Ima.save(options);
       return Ima;
     }
     catch (err) { console.log(err); }  

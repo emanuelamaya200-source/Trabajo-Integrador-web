@@ -9,22 +9,23 @@ import { Valoracion } from "./Valoracion.js";
  
 export class Publicacion extends Model {
       
-static async crearPublicacion(ptitulo, pdescripcion, etiquetas, idUsuario) {
+static async crearPublicacion(ptitulo, pdescripcion, etiquetas, idUsuario, options = {}) {
   try {
     const publi = await Publicacion.create({
       titulo: ptitulo,
       descripcion: pdescripcion,
       usuario_id: idUsuario 
-    });
+    }, options);
     
     // se crean las etiquetas 
     if (etiquetas && etiquetas.length > 0) {
       for (const nombreEtiqueta of etiquetas) {
         const [etiqueta] = await Etiqueta.findOrCreate({
-          where: { nombre: nombreEtiqueta }
+          where: { nombre: nombreEtiqueta },
+          ...options
         });
 
-        await publi.addEtiqueta(etiqueta); 
+        await publi.addEtiqueta(etiqueta, options);
       }
     }
     
@@ -35,33 +36,37 @@ static async crearPublicacion(ptitulo, pdescripcion, etiquetas, idUsuario) {
   }
 }
 
-  static async buscarPublicacionesConFiltros(filtros, logueado = false) {
+  static async buscarPublicacionesConFiltros(tipo,busqueda, logueado = false) {
     try {
       const condiciones = [];
 
-      if (filtros.texto) {
+      if (tipo === 'texto' && busqueda) {
         condiciones.push({
           [Op.or]: [
-            { titulo: { [Op.iLike]: `%${filtros.texto}%` } },
-            { descripcion: { [Op.iLike]: `%${filtros.texto}%` } },
-            { '$etiquetas.nombre$': { [Op.iLike]: `%${filtros.texto}%` } }
+            { titulo: { [Op.iLike]: `%${busqueda}%` } },
+            { descripcion: { [Op.iLike]: `%${busqueda}%` } },
+            { '$etiquetas.nombre$': { [Op.iLike]: `%${busqueda}%` } }
           ]
         });
       }
-      if (filtros.titulo) {
-        condiciones.push({ titulo: { [Op.iLike]: `%${filtros.titulo}%` } });
+      // busqueda por titulo
+      if (tipo === 'titulo' && busqueda) {
+        condiciones.push({ titulo: { [Op.iLike]: `%${busqueda}%` } });
       }
-      if (filtros.descripcion) {
-        condiciones.push({ descripcion: { [Op.iLike]: `%${filtros.descripcion}%` } });
+      // busqueda por descripcion
+      if (tipo === 'descripcion' && busqueda) {
+        condiciones.push({ descripcion: { [Op.iLike]: `%${busqueda}%` } });
       }
-      if (filtros.etiqueta) {
-        condiciones.push({ '$etiquetas.nombre$': { [Op.iLike]: `%${filtros.etiqueta}%` } });
+      // busqueda por etiqueta
+      if (tipo === 'etiqueta' && busqueda) {
+        condiciones.push({ '$etiquetas.nombre$': { [Op.iLike]: `%${busqueda}%` } });
       }
 
       if (condiciones.length === 0) {
         return { cantidad: 0, fila: [] };
       }
 
+      // se utiliza cualquiera de las antereores y se aprobecha el codigo
       const { count, rows } = await Publicacion.findAndCountAll({
         where: {
           estado: true,
@@ -70,11 +75,13 @@ static async crearPublicacion(ptitulo, pdescripcion, etiquetas, idUsuario) {
         },
         include: [
           {
+            // incluir imagenes
             model: Imagen,
             as: 'imagenes',
             where: logueado ? undefined : { copyrigth: false }
           },
           {
+            // incluir etiquetas
             model: Etiqueta,
             as: 'etiquetas',
             through: { attributes: [] }
@@ -94,31 +101,33 @@ static async crearPublicacion(ptitulo, pdescripcion, etiquetas, idUsuario) {
   static async buscarUnaPublicacion(id, logueado = false, esValidador = false) {
     try {
       const publicacion = await Publicacion.findOne({
-        where: esValidador
-          ? { id }
-          : { id, estado: true, bloqueada_por_denuncia: false },
+        // si es validador puede ver publicaciones bajadas
+        where: esValidador ? { id } : { id, estado: true, bloqueada_por_denuncia: false },
         include: [
           {
+            // incluye imagenes
             model: Imagen,
             as: "imagenes",
             where: logueado ? undefined : { copyrigth: false },
             required: false,
             include: [
               {
+                // incluye comentarios
                 model: Comentario,
                 as: "comentarios",
                 include: [{ model: Usuario, as: "usuario" }]
               },
               {
+              // incluye valoraciones
                 model: Valoracion,
                 as: "valoraciones"
               }
             ]
-          },
+          },// incluye etiquetas
           {
             model: Etiqueta,
             as: "etiquetas"
-          },
+          },// incluye usuario creador
           {
             model: Usuario,
             as: "creador"

@@ -20,7 +20,7 @@ block content
             div
                 label(for='tyc')
                     | Acepta los 
-                    a(href='') términos y condiciones
+                    a(href='/terminos' target='_blank') términos y condiciones
                 input#tyc(type='checkbox' name='terminos' required="true")
 
             div
@@ -105,16 +105,16 @@ block content
                 const anterior = document.querySelector("#MensajeTyC");
                 if (anterior) anterior.remove();
                 
-                const tycMsg = document.createElement("p"); 
-                tycMsg.id = "MensajeTyC";
-                mensajes.appendChild(tycMsg);
+                const TYCaceptado = document.createElement("p"); 
+                TYCaceptado.id = "MensajeTyC";
+                mensajes.appendChild(TYCaceptado);
 
                 if(terminosycondiciones.checked){
-                    tycMsg.innerHTML = "";
+                    TYCaceptado.innerHTML = "";
                     terYcond = true;
                     return true;
                 } else {
-                    tycMsg.innerHTML = "Tienes que Aceptar los Terminos y Condiciones";
+                    TYCaceptado.innerHTML = "Tienes que Aceptar los Terminos y Condiciones";
                     terYcond = false;
                     return false;
                 }

@@ -4,6 +4,7 @@ import { Compra } from '../modelos/Compra.js';
 import { Favoritos } from '../modelos/Favoritos.js';
 import { Coleccion } from '../modelos/Coleccion.js';
 import { Usuario } from '../modelos/Usuario.js';
+import { sequelize } from '../conexion.js';
 
 export const mostrarFormulario = (req, res) => {
     res.render("Publicaciones/crearPubli");
@@ -16,23 +17,42 @@ export const crearPublicacion = async (req, res) => {
         const TituloEsString = typeof titulo === "string" ? titulo.trim() : "";
         const DescripcionEsString = typeof descripcion === "string" ? descripcion.trim() : "";
         const etiquetasNormalizadas = Array.isArray(etiquetas)
+
             ? [...new Set(etiquetas
                 .filter((etiqueta) => typeof etiqueta === "string")
                 .map((etiqueta) => etiqueta.trim())
                 .filter((etiqueta) => etiqueta))]
             : [];
 
-        // validaciones
-        if (!TituloEsString || TituloEsString.length > 50 ||
-            DescripcionEsString.length > 255 ||
-            !Array.isArray(imagenes) || imagenes.length === 0 ||
-            etiquetasNormalizadas.length === 0 ||
-            etiquetasNormalizadas.some((etiqueta) => etiqueta.length > 50)) {
+        // --------------- validaciones ----------------
+
+        //titulo
+        if(!TituloEsString || TituloEsString.length > 50 ){
             return res.status(400).json({
                 ok: false,
-                error: "Falta contenido en la publicacion o no cumple con los requisitos de longitud",
+                error: "El titulo debe tener entre 1 y 50 caracteres",
             });
         }
+
+        // descripcion
+        if(!DescripcionEsString || DescripcionEsString.length > 255){
+            return res.status(400).json({
+                ok: false,
+                error: "La Descripcion debe tener entre 1 y 255 caracteres",
+            });
+        }
+        // imagenes
+        if (!Array.isArray(imagenes) || imagenes.length === 0 || imagenes.length >10)
+             {
+            return res.status(400).json({
+                ok: false,
+                error: "La publicación debe tener entre 1 y 10 imágenes",
+            });
+        }
+        // etiquetas
+        if(etiquetasNormalizadas.length === 0
+            ||etiquetasNormalizadas.some((etiqueta) => etiqueta.length > 50))
+            {return res.status(400).json({ ok: false, error: "Las etiquetas pueden tener solo hasta 50 caracteres" });}
 
         for (const imagen of imagenes) {
             if (!imagen || typeof imagen.base64 !== "string" ||
@@ -40,42 +60,54 @@ export const crearPublicacion = async (req, res) => {
                 return res.status(400).json({ ok: false, error: "Hay una imagen no válida" });
             }
             // validar precio
-            if (imagen.precio !== null && imagen.precio !== undefined &&
-                (!Number.isInteger(imagen.precio) || imagen.precio < 0)) {
+            if (imagen.precio != null &&
+                (!Number.isInteger(imagen.precio) || imagen.precio < 0 || imagen.precio > 100000)) {
                 return res.status(400).json({
                     ok: false,
-                    error: "El precio debe ser un número entero mayor o igual a 0",
+                    error: "El precio debe estar entre 0 y 100000 y no contener letras ni símbolos",
                 });
             }
         }
 
+        // -------------subir la publicacion con transaction-----------
+        const t = await sequelize.transaction();
+        try{
         // crear publicacion
         const user_id = req.session.usuario.id
         const publicacion = await Publicacion.crearPublicacion(
             TituloEsString, // titulo
             DescripcionEsString || null, // descripcion
             etiquetasNormalizadas, // etiquetas
-            user_id // usuario_id
+            user_id, // usuario_id
+            { transaction: t }
         );
         if (!publicacion) {
-            return res.status(500).json({ ok: false, error: "No se pudo crear la publicación" });
-        }
-        
+            await t.rollback();
+            return res.status(500).json({ ok: false, error: "Fallo al crear publicacion, una condicion no se cumplio" });
+        }    
         // crear imagenes
         for (const element of imagenes) {
+            
             const imagenCreada = await Imagen.crearImagen(
                 publicacion.id,
                 element.base64,
                 element.copyright,
                 element.licencia,
-                element.precio
+                element.precio,
+                { transaction: t }
             );
             if (!imagenCreada) {
-                return res.status(500).json({ ok: false, error: "No se pudo guardar una imagen" });
+                await t.rollback();
+                return res.status(500).json({ ok: false, error: "Una imagen no se pudo guardar" });
             }
         }
+
+        await t.commit();
+        } catch(error){
+            await t.rollback();
+            return res.status(500).json({ ok: false, error: "error al subir la publicacion" });
+        }
         return res.status(200).json({ ok: true });
-        
     } catch (err) {
         console.log(err);
         res.status(500).send("Error en el lado del servidor");
@@ -83,33 +115,25 @@ export const crearPublicacion = async (req, res) => {
 };
 
 export const buscarPublicaciones = async (req, res) => {
-    const obtenerFiltro = (valor) => typeof valor === "string" ? valor.trim() : "";
-    const filtros = {
-        // obtener datos limpios
-        texto: obtenerFiltro(req.query.texto),
-        titulo: obtenerFiltro(req.query.titulo),
-        descripcion: obtenerFiltro(req.query.descripcion),
-        etiqueta: obtenerFiltro(req.query.etiqueta),
-    };
-
     try {
-        const hayFiltros = Object.values(filtros).some((filtro) => filtro);
-        if (!hayFiltros) {
+        // obtener datos limpios
+        const tipo = typeof req.query.filtro === "string" ? req.query.filtro.trim() : "texto";
+        const busqueda = typeof req.query.busqueda === "string" ? req.query.busqueda.trim(): typeof req.query.texto === "string" ? req.query.texto.trim() : "";
+
+        if (!tipo || !busqueda) {
             return res.render("Publicaciones/busqueda", {
                 cantidad: 0,
                 publicaciones: [],
-                filtros,
                 mensajeBusqueda: "Completá al menos un filtro para buscar.",
             });
         }
 
         const usuarioLogueado = Boolean(req.session && req.session.usuario);
-        const { cantidad, fila } = await Publicacion.buscarPublicacionesConFiltros(filtros, usuarioLogueado);
+        const { cantidad, fila } = await Publicacion.buscarPublicacionesConFiltros(tipo, busqueda, usuarioLogueado);
 
         return res.render("Publicaciones/busqueda", {
             cantidad,
             publicaciones: fila,
-            filtros,
         });
     } catch (err) {
         console.error("Error al buscar publicaciones:", err);

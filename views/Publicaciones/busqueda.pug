@@ -7,19 +7,15 @@ block content
   h1 Búsqueda de publicaciones
 
   form.formulario-busqueda(action="/Buscar" method="GET")
+
     div
-      label(for="texto") Texto en título, descripción o etiqueta
-      input#texto(type="text" name="texto" value=filtros.texto)
-    div
-      label(for="titulo") Título
-      input#titulo(type="text" name="titulo" value=filtros.titulo)
-    div
-      label(for="descripcion") Descripción
-      input#descripcion(type="text" name="descripcion" value=filtros.descripcion)
-    div
-      label(for="etiqueta") Etiqueta
-      input#etiqueta(type="text" name="etiqueta" value=filtros.etiqueta)
-    button(type="submit") Buscar
+      select(name="filtro")
+        option(value= "texto") Texto
+        option(value= "titulo") Título
+        option(value= "descripcion") Descripción
+        option(value= "etiqueta") Etiqueta
+      input(type="text" name="busqueda" placeholder="Ingrese su búsqueda" required)
+      button(type="submit") Buscar
 
   if mensajeBusqueda
     p= mensajeBusqueda

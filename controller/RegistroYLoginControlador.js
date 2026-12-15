@@ -6,6 +6,10 @@ export const LoguearseGet = (req,res) => {
     res.render("RegistroYLogin/login");
 };
 
+export const TerminosGet = (req, res) => {
+    res.render("RegistroYLogin/terminos");
+};
+
 // Loguearse Post
 export const LoguearsePost = async (req, res) => {
     try {
