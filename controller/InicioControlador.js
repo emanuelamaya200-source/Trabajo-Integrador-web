@@ -1,3 +1,4 @@
+import { sequelize } from "../conexion.js";
 import { Imagen } from "../modelos/Imagen.js";
 import { Publicacion } from "../modelos/Publicacion.js";
 import { Usuario } from "../modelos/Usuario.js";
@@ -6,72 +7,53 @@ import { Valoracion } from "../modelos/Valoracion.js";
 export const mostrarInicio = async (req, res) => {
     try {
         const usuarioLogueado = Boolean(req.session && req.session.usuario);
-        const publicaciones = await Publicacion.findAll({
-            where: {
-                estado: true,
-                bloqueada_por_denuncia: false,
-            },
+        const totalVotos = sequelize.fn("COUNT", sequelize.col("valoraciones.id"));
+        const promedioVotos = sequelize.fn("AVG", sequelize.col("valoraciones.puntaje"));
+        const imagenes = await Imagen.findAll({
+            attributes: [
+                "id","url","createdAt",
+                [totalVotos, "cantidad"],
+                [promedioVotos, "promedio"],
+            ],
+            where: usuarioLogueado ? undefined : { copyrigth: false },
             include: [
                 {
-                    model: Imagen,
-                    as: "imagenes",
-                    where: usuarioLogueado ? undefined : { copyrigth: false },
-                    required: !usuarioLogueado,
-                    include: [{ model: Valoracion, as: "valoraciones" }],
+                    model: Valoracion,
+                    as: "valoraciones",
+                    attributes: [],
+                    required: false,
                 },
                 {
-                    model: Usuario,
-                    as: "creador",
-                    attributes: ["id", "username"],
+                    model: Publicacion,
+                    as: "publicacion",
+                    attributes: ["id", "titulo"],
+                    where: {
+                        estado: true,
+                        bloqueada_por_denuncia: false,
+                    },
+                    required: true,
+                    include: [
+                        {
+                            model: Usuario,
+                            as: "creador",
+                            attributes: ["id", "username"],
+                        },
+                    ],
                 },
             ],
-            order: [["createdAt", "DESC"]],
+            group: ["Imagen.id", "publicacion.id", "publicacion->creador.id"],
+            subQuery: false,
+            order: [
+                [totalVotos, "DESC"],
+                [promedioVotos, "DESC"],
+                ["createdAt", "DESC"],
+            ],
+            limit: 6,
         });
 
-        const imagenes = [];
-        for (const publicacion of publicaciones) {
-            for (const imagen of publicacion.imagenes) {
-                const votos = imagen.valoraciones || [];
-                let suma = 0;
-                for (const voto of votos) {
-                    suma += Number(voto.puntaje);
-                }
-
-                const promedio = votos.length > 0 ? suma / votos.length : 0;
-                imagenes.push({
-                    publicacion_id: publicacion.id,
-                    titulo: publicacion.titulo,
-                    creador: publicacion.creador,
-                    url: imagen.url,
-                    imagen_id: imagen.id,
-                    promedio,
-                    cantidad: votos.length,
-                    fecha: imagen.createdAt,
-                    destacada: votos.length >= 3 && promedio >= 7,
-                });
-            }
-        }
-
-        const ordenarPorVotos = (a, b) => b.cantidad - a.cantidad ||
-            b.promedio - a.promedio ||
-            new Date(b.fecha) - new Date(a.fecha);
-        const mejorValoradas = imagenes
-            .filter((imagen) => imagen.destacada)
-            .sort(ordenarPorVotos);
-        const otrasImagenes = imagenes
-            .filter((imagen) => !imagen.destacada)
-            .sort((a, b) => new Date(b.fecha) - new Date(a.fecha));
-
-        const destacadas = mejorValoradas.slice(0, 4);
-        const idsDestacadas = new Set(destacadas.map((imagen) => imagen.imagen_id));
-        const restantes = otrasImagenes.filter((imagen) => !idsDestacadas.has(imagen.imagen_id));
-        destacadas.push(...restantes.splice(0, 4 - destacadas.length));
-        destacadas.sort(ordenarPorVotos);
-        const otras = restantes.slice(0, 2);
-
         return res.render("home", {
-            destacadas,
-            otras,
+            destacadas: imagenes.slice(0, 4),
+            otras: imagenes.slice(4, 6),
         });
     } catch (error) {
         console.error("Error al cargar la página de inicio:", error);

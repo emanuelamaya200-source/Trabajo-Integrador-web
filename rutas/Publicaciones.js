@@ -10,10 +10,11 @@ const router = express.Router();
 router.get("/CrearPublicacion", requireAuth, controller.mostrarFormulario);
 router.post("/CrearPublicacion", requireAuth, controller.crearPublicacion);
 
-//buscar publicacion
+// publicacion
 router.get("/Buscar", controller.buscarPublicaciones);
-router.post("/eliminarPublicacion/:id", requireAuth, controller.eliminarPublicacion);
 router.get("/publicacionesParaValidar", requireAuth, controller.verPublicacionesParaValidar);
+router.post("/eliminarPublicacion/:id", requireAuth, controller.eliminarPublicacion);
+router.post("/activarPublicacion/:id", requireAuth, controller.activarPublicacion )
 
 //ver una sola publicacion
 router.get("/verPublicacion/:id", controller.verUnaPublicacion);

@@ -98,11 +98,20 @@ static async crearPublicacion(ptitulo, pdescripcion, etiquetas, idUsuario, optio
     }
   }
 
-  static async buscarUnaPublicacion(id, logueado = false, esValidador = false) {
+  static async buscarUnaPublicacion(id, logueado = false, esValidador = false, usuarioId = null) {
     try {
       const publicacion = await Publicacion.findOne({
         // si es validador puede ver publicaciones bajadas
-        where: esValidador ? { id } : { id, estado: true, bloqueada_por_denuncia: false },
+        where: esValidador
+          ? { id } // si es validador ve cualquiera sin importar su configuracion
+          : usuarioId
+            ? {
+                [Op.or]: [
+                  { id, estado: true, bloqueada_por_denuncia: false },
+                  { id, usuario_id: usuarioId, estado: false, bloqueada_por_denuncia: false },
+                ],
+              }
+            : { id, estado: true, bloqueada_por_denuncia: false },
         include: [
           {
             // incluye imagenes

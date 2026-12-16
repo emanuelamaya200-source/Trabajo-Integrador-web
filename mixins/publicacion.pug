@@ -36,6 +36,14 @@ mixin publicacion(item,mensaje)
           
       h1= item.titulo
       p= item.descripcion
+      if usuario && Number(usuario.id) === Number(item.usuario_id)
+        if item.estado
+          form(action=`/eliminarPublicacion/${item.id}` method="POST" onsubmit="return confirm('¿Dar de baja esta publicación?')")
+            button.boton-eliminar-publicacion(type="submit") Dar de baja publicación
+        else if !item.bloqueada_por_denuncia
+          form(action=`/activarPublicacion/${item.id}` method="POST")
+            button.boton-reactivar-publicacion(type="submit") Reactivar publicación
+
       if usuario
         form(action="/alternarFavorito/" + item.id method="POST")
           if yaFavorita

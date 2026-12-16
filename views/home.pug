@@ -8,12 +8,12 @@ block content
         div.portada-lista
             each imagen in destacadas
                 div.portada-tarjeta
-                    a(href=`/verPublicacion/${imagen.publicacion_id}`)
-                        img(src=imagen.url alt=imagen.titulo)
-                        h3= imagen.titulo
-                    p Promedio: #{imagen.promedio.toFixed(1)} (#{imagen.cantidad} votos)
-                    if imagen.creador
-                        p Autor: #{imagen.creador.username}
+                    a(href=`/verPublicacion/${imagen.publicacion.id}`)
+                        img(src=imagen.url alt=imagen.publicacion.titulo)
+                        h3= imagen.publicacion.titulo
+                    p Promedio: #{Number(imagen.get("promedio")).toFixed(1)} (#{imagen.get("cantidad")} votos)
+                    if imagen.publicacion.creador
+                        p Autor: #{imagen.publicacion.creador.username}
     else
         h2 Imágenes destacadas
 
@@ -22,11 +22,11 @@ block content
         div.portada-lista
             each imagen in otras
                 div.portada-tarjeta
-                    a(href=`/verPublicacion/${imagen.publicacion_id}`)
-                        img(src=imagen.url alt=imagen.titulo)
-                        h3= imagen.titulo
-                    p Promedio: #{imagen.promedio.toFixed(1)} (#{imagen.cantidad} votos)
-                    if imagen.creador
-                        p Autor: #{imagen.creador.username}
+                    a(href=`/verPublicacion/${imagen.publicacion.id}`)
+                        img(src=imagen.url alt=imagen.publicacion.titulo)
+                        h3= imagen.publicacion.titulo
+                    p Promedio: #{Number(imagen.get("promedio")).toFixed(1)} (#{imagen.get("cantidad")} votos)
+                    if imagen.publicacion.creador
+                        p Autor: #{imagen.publicacion.creador.username}
     else
         p No hay otras imágenes para mostrar.

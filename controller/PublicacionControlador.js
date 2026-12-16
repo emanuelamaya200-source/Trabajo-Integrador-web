@@ -145,7 +145,7 @@ export const eliminarPublicacion = async (req, res) => {
     try {
         const publicacionId = Number(req.params.id);
         if (!Number.isInteger(publicacionId) || publicacionId <= 0) {
-            return res.status(400).send("Publicación no válida");
+            return res.status(400).send("la publicacion no puede ser menos de 1 o no ser un numero");
         }
 
         const publicacion = await Publicacion.findByPk(publicacionId);
@@ -153,17 +153,46 @@ export const eliminarPublicacion = async (req, res) => {
             return res.status(404).send("Publicación no encontrada");
         }
         if (Number(publicacion.usuario_id) !== Number(req.session.usuario.id)) {
-            return res.status(403).send("Solo el autor puede eliminar la publicación");
+            return res.status(403).send("Solo el autor puede dar de baja la publicación");
         }
 
         publicacion.estado = false;
         await publicacion.save();
-        return res.redirect(`/perfil/${req.session.usuario.id}`);
+        return res.render("extra/welcome",{mensajes: "Publicacion dada de baja"})
     } catch (error) {
-        console.error("Error al eliminar publicación:", error);
-        return res.status(500).send("No se pudo eliminar la publicación");
+        console.error("Error al dar de baja la publicación:", error);
+        return res.status(500).send("No se pudo dar de baja la publicación");
     }
 };
+
+export const activarPublicacion = async (req,res) => {
+
+    try {
+        const publicacionId = Number(req.params.id)
+        if ( !Number.isInteger(publicacionId) || publicacionId <= 0){
+            return res.status(400).send("la publicacion no puede ser menos de 1 o no ser un numero")
+        }
+
+        const publi = await Publicacion.findByPk(publicacionId)
+        if(!publi){
+            return res.status(404).send("Publicacion no encontrada")
+        }
+        if(Number(publi.usuario_id) !== Number(req.session.usuario.id)){
+            return res.status(403).send("solo el creador puede reactivar la publicacion")
+        }
+        if (publi.bloqueada_por_denuncia) {
+            return res.status(403).send("No se puede reactivar una publicación bloqueada");
+        }
+        publi.estado = true;
+        await publi.save()
+
+        return res.render("extra/welcome",{mensajes: "Publicacion activada"})
+
+    } catch (error) {
+         console.error("Error al reactivar publicación:", error);
+        return res.status(500).send("No se pudo activar la publicación");
+    }
+}
 
 export const verPublicacionesParaValidar = async (req, res) => {
     try {
@@ -196,7 +225,13 @@ export const verUnaPublicacion = async (req, res) => {
         const { id } = req.params;
         const usuarioLogueado = Boolean(req.session && req.session.usuario);
         const esValidador = Boolean(usuarioLogueado && req.session.usuario.validador);
-        const publicacion = await Publicacion.buscarUnaPublicacion(id, usuarioLogueado, esValidador);
+        const usuarioId = usuarioLogueado ? req.session.usuario.id : null;
+        const publicacion = await Publicacion.buscarUnaPublicacion(
+            id,
+            usuarioLogueado,
+            esValidador,
+            usuarioId
+        );
 
         if (!publicacion) {
             return res.status(404).send("Publicación no encontrada");
@@ -209,11 +244,11 @@ export const verUnaPublicacion = async (req, res) => {
 
         if (usuarioLogueado) {
             const usuarioId = req.session.usuario.id;
-            const [compra, favorito, colecciones] = await Promise.all([
-                Compra.findOne({ where: { post_id: id, user_id: usuarioId } }),
-                Favoritos.findOne({ where: { usuario_id: usuarioId, publicacion_id: id } }),
+            const compra = await Compra.findOne({where : {post_id: id, user_id: usuarioId}});
+            const favorito = await Favoritos.findOne({ where: { usuario_id: usuarioId, publicacion_id: id } });
+            const colecciones = await Promise.all([
                 Coleccion.findAll({
-                    where: { usuario_id: usuarioId },
+                    where: { usuario_id: usuarioId, },
                     attributes: ["id", "titulo"],
                     include: [{
                         model: Publicacion,

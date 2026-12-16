@@ -24,5 +24,5 @@ mixin publicaciones(item)
       p.sin-etiquetas Sin etiquetas
 
     if usuario && usuario.id == item.usuario_id
-      form(action=`/eliminarPublicacion/${item.id}` method="POST" onsubmit="return confirm('¿Eliminar esta publicación?')")
-        button.boton-eliminar-publicacion(type="submit") Eliminar publicación
+      form(action=`/eliminarPublicacion/${item.id}` method="POST" onsubmit="return confirm('¿Dar de baja esta publicación?')")
+        button.boton-eliminar-publicacion(type="submit") Dar de baja publicación
