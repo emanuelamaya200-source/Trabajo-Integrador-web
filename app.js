@@ -28,7 +28,7 @@ await conectar();
 await Sincronizar();
 
 // limite de tamaño
-app.use(express.json({ limit: '20mb' }));
+app.use(express.json({ limit: '100mb' }));
 app.use(express.urlencoded({ limit: '10mb', extended: true }));
 
 app.use(session({

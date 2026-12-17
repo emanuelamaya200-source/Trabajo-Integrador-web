@@ -81,8 +81,9 @@ block content
             if perfil.seguidos && perfil.seguidos.length > 0
                 each item in perfil.seguidos
                     li.fila-usuario
-                        img.mini-foto(src=item.foto_de_perfil alt="foto")
-                        span= item.username
+                        a(href=`/perfil/${item.id}`)
+                            img.mini-foto(src=item.foto_de_perfil alt="foto")
+                            span= item.username
             else
                 li No Hay Seguidos
                 
@@ -92,8 +93,9 @@ block content
             if perfil.seguidores && perfil.seguidores.length > 0
                 each item in perfil.seguidores
                     li.fila-usuario
-                        img.mini-foto(src=item.foto_de_perfil alt="foto")
-                        span= item.username
+                        a(href=`/perfil/${item.id}`)
+                            img.mini-foto(src=item.foto_de_perfil alt="foto")
+                            span= item.username
             else
                 li No hay Seguidores
 
@@ -167,12 +169,17 @@ block content
                 });
             }
 
-    if esMiPerfil
-        section.mis-publicaciones
+    section.mis-publicaciones
+        if esMiPerfil
             h2 Mis publicaciones
-            if publicaciones.length > 0
-                each publicacion in publicaciones
-                    +publicaciones(publicacion)
+        else
+            h2 Publicaciones de #{perfil.username}
+        if publicaciones.length > 0
+            each publicacion in publicaciones
+                +publicaciones(publicacion)
+            if esMiPerfil
                 a(href="/misPublicaciones") Ver todas mis publicaciones
-            else
-                p Todavía no publicaste nada.
+        else if esMiPerfil
+            p Todavía no publicaste nada.
+        else
+            p Este usuario todavía no publicó nada.

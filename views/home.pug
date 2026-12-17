@@ -9,7 +9,10 @@ block content
             each imagen in destacadas
                 div.portada-tarjeta
                     a(href=`/verPublicacion/${imagen.publicacion.id}`)
-                        img(src=imagen.url alt=imagen.publicacion.titulo)
+                        div.imagen-con-precio
+                            img(src=imagen.url alt=imagen.publicacion.titulo)
+                            if Number(imagen.Precio) > 0
+                                span.precio-imagen Precio: $#{Number(imagen.Precio).toLocaleString('es-AR')}
                         h3= imagen.publicacion.titulo
                     p Promedio: #{Number(imagen.get("promedio")).toFixed(1)} (#{imagen.get("cantidad")} votos)
                     if imagen.publicacion.creador
@@ -23,7 +26,10 @@ block content
             each imagen in otras
                 div.portada-tarjeta
                     a(href=`/verPublicacion/${imagen.publicacion.id}`)
-                        img(src=imagen.url alt=imagen.publicacion.titulo)
+                        div.imagen-con-precio
+                            img(src=imagen.url alt=imagen.publicacion.titulo)
+                            if Number(imagen.Precio) > 0
+                                span.precio-imagen Precio: $#{Number(imagen.Precio).toLocaleString('es-AR')}
                         h3= imagen.publicacion.titulo
                     p Promedio: #{Number(imagen.get("promedio")).toFixed(1)} (#{imagen.get("cantidad")} votos)
                     if imagen.publicacion.creador

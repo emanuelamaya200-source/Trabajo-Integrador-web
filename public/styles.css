@@ -245,6 +245,28 @@ article,
     border-radius: 4px;
 }
 
+.imagen-con-precio {
+    position: relative;
+    display: inline-block;
+}
+
+.portada-tarjeta .imagen-con-precio {
+    display: block;
+}
+
+.precio-imagen {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    z-index: 1;
+    margin: 0;
+    padding: 5px 8px;
+    color: #fff;
+    background: rgba(0, 0, 0, 0.75);
+    border-radius: 4px;
+    font-weight: bold;
+}
+
 .apilarimagenes ul,
 .etiquetas-contenedor ul {
     display: flex;
@@ -592,6 +614,7 @@ article,
 }
 
 .imagenes-contenedor {
+    position: relative;
     display: flex;
     align-items: center;
     justify-content: space-between;

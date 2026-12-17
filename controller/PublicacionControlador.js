@@ -35,10 +35,10 @@ export const crearPublicacion = async (req, res) => {
         }
 
         // descripcion
-        if(!DescripcionEsString || DescripcionEsString.length > 255){
+        if(DescripcionEsString.length > 255){
             return res.status(400).json({
                 ok: false,
-                error: "La Descripcion debe tener entre 1 y 255 caracteres",
+                error: "La descripción no puede superar los 255 caracteres",
             });
         }
         // imagenes
@@ -246,20 +246,18 @@ export const verUnaPublicacion = async (req, res) => {
             const usuarioId = req.session.usuario.id;
             const compra = await Compra.findOne({where : {post_id: id, user_id: usuarioId}});
             const favorito = await Favoritos.findOne({ where: { usuario_id: usuarioId, publicacion_id: id } });
-            const colecciones = await Promise.all([
-                Coleccion.findAll({
-                    where: { usuario_id: usuarioId, },
-                    attributes: ["id", "titulo"],
-                    include: [{
-                        model: Publicacion,
-                        as: "publicaciones",
-                        attributes: ["id"],
-                        through: { attributes: [] },
-                        where: { id },
-                        required: false,
-                    }],
-                }),
-            ]);
+            const colecciones = await Coleccion.findAll({
+                where: { usuario_id: usuarioId },
+                attributes: ["id", "titulo"],
+                include: [{
+                    model: Publicacion,
+                    as: "publicaciones",
+                    attributes: ["id"],
+                    through: { attributes: [] },
+                    where: { id },
+                    required: false,
+                }],
+            });
             yaComprada = Boolean(compra);
             yaFavorita = Boolean(favorito);
             tieneColecciones = colecciones.length > 0;

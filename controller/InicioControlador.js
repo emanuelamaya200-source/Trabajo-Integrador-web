@@ -11,7 +11,7 @@ export const mostrarInicio = async (req, res) => {
         const promedioVotos = sequelize.fn("AVG", sequelize.col("valoraciones.puntaje"));
         const imagenes = await Imagen.findAll({
             attributes: [
-                "id","url","createdAt",
+                "id","url","createdAt","Precio",
                 [totalVotos, "cantidad"],
                 [promedioVotos, "promedio"],
             ],

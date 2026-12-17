@@ -20,25 +20,23 @@ export const mostrarPerfil = async (req, res) => {
         const yaSigue = (data.seguidores || []).some(
             (seguidor) => Number(seguidor.id) === Number(usuarioSesion.id)
         );
-        const publicaciones = esMiPerfil
-            ? await Publicacion.findAll({
-                where: {
-                    usuario_id: idPerfil,
-                    estado: true,
-                    bloqueada_por_denuncia: false,
+        const publicaciones = await Publicacion.findAll({
+            where: {
+                usuario_id: idPerfil,
+                estado: true,
+                bloqueada_por_denuncia: false,
+            },
+            include: [
+                { model: Imagen, as: "imagenes" },
+                {
+                    model: Etiqueta,
+                    as: "etiquetas",
+                    through: { attributes: [] },
                 },
-                include: [
-                    { model: Imagen, as: "imagenes" },
-                    {
-                        model: Etiqueta,
-                        as: "etiquetas",
-                        through: { attributes: [] },
-                    },
-                ],
-                order: [["createdAt", "DESC"]],
-                limit: 4,
-            })
-            : [];
+            ],
+            order: [["createdAt", "DESC"]],
+            limit: 4,
+        });
 
         return res.render("perfil", {
             perfil: data,

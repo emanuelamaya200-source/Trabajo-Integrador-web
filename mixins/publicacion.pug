@@ -14,11 +14,11 @@ mixin publicacion(item,mensaje)
         div.imagenes-contenedor
           img.btn-izquierda(src="/left.png")
           img.imagenPrincipal(src="")
+          p.precioImagen.precio-imagen(style="display:none")
           img.btn-derecha(src="/right.png")
         div.caracteristicas
           p.promedio Promedio: 0
           p.copyright
-          p.precioImagen
           
           if usuario && (!item.creador || usuario.id != item.creador.id)
             div.bloqueValorar
@@ -197,11 +197,11 @@ mixin publicacion(item,mensaje)
           elImagen.src = img.url || img.ruta; 
 
           if (elPrecio) {
-            const precio = img.Precio;
-            elPrecio.textContent = precio !== null && precio !== undefined
-              ? "Precio: $" + Number(precio).toLocaleString("es-AR")
+            const precio = Number(img.Precio);
+            elPrecio.textContent = precio > 0
+              ? "Precio: $" + precio.toLocaleString("es-AR")
               : "";
-            elPrecio.style.display = precio !== null && precio !== undefined ? "block" : "none";
+            elPrecio.style.display = precio > 0 ? "block" : "none";
           }
           
           if (elContador) {
@@ -218,9 +218,8 @@ mixin publicacion(item,mensaje)
             inputImagenInteres.value = img.id;
           }
           if (formularioInteres) {
-            formularioInteres.hidden = Number(img.Precio) <= 0;
+            formularioInteres.hidden = !(Number(img.Precio) > 0);
           }
-
           const comentariosPermitidos = Boolean(img.comentarios_permitidos);
           if (formComentarios) {
             formComentarios.hidden = !comentariosPermitidos;

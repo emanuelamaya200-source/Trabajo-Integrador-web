@@ -149,7 +149,8 @@ block content
       canvas.height = foto.height;
       const contexto = canvas.getContext('2d');
       contexto.drawImage(foto, 0, 0);
-      contexto.font = '24px Arial';
+      const tamañodetexto = Math.min(canvas.width, canvas.height) * 0.05;
+      contexto.font = `${tamañodetexto}px Arial`;
       contexto.lineWidth = 2;
       contexto.strokeText(item.marcaAgua, 10, canvas.height - 15, canvas.width - 20);
       contexto.fillStyle = 'white';

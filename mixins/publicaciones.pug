@@ -5,9 +5,10 @@ mixin publicaciones(item)
         ul
           each val in item.imagenes
             li
-              img(src=val.url, alt="publicacion")
-              if val.Precio !== null && val.Precio !== undefined
-                p.precio-imagen Precio: $#{Number(val.Precio).toLocaleString('es-AR')}
+              div.imagen-con-precio
+                img(src=val.url, alt="publicacion")
+                if Number(val.Precio) > 0
+                  span.precio-imagen Precio: $#{Number(val.Precio).toLocaleString('es-AR')}
     else
       p imagen no encontrada
 

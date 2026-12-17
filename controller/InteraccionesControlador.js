@@ -29,7 +29,7 @@ export const meInteresa = async (req, res) => {
         if (Number(publicacion.usuario_id) === usuarioId) {
             return res.status(403).send("No podés mostrar interés en tu propia imagen");
         }
-        if (Number(imagen.Precio) <= 0) {
+        if (!(Number(imagen.Precio) > 0)) {
             return res.status(400).send("Esta imagen no está a la venta");
         }
 
@@ -41,7 +41,7 @@ export const meInteresa = async (req, res) => {
         await Mensaje.create({
             emisor_id: usuarioId,
             receptor_id: publicacion.usuario_id,
-            texto: `Me interesa tu imagen de la publicación "${publicacion.titulo}".\n/verPublicacion/${publicacion.id}`,
+            texto: `Me interesa la publicación "${publicacion.titulo}".\n/verPublicacion/${publicacion.id}`,
         });
 
         await Notificacion.create({
@@ -50,7 +50,7 @@ export const meInteresa = async (req, res) => {
             enlace: `/mensajes/${interesado.id}`,
         });
 
-        return res.redirect(`/verPublicacion/${publicacion.id}`);
+        return res.redirect(`/mensajes/${publicacion.usuario_id}`);
     } catch (error) {
         console.error("Error al avisar que te interesa una imagen:", error);
         return res.status(500).send("No se pudo enviar el aviso");
