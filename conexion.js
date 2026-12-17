@@ -17,8 +17,8 @@ const sequelize = new Sequelize(
     dialectOptions: useSSL 
       ? {
           ssl: {
-            require: true,
-            rejectUnauthorized: false,
+            require: true, // activar ssl
+            rejectUnauthorized: false, // no pide verificar el servidor
           }
         }
       : {}

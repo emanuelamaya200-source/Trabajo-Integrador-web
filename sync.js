@@ -24,14 +24,15 @@ async function RelacionarTablas() {
     Usuario.hasMany(Publicacion, { foreignKey: "usuario_id", as: "publicaciones" });
     Publicacion.belongsTo(Usuario, { foreignKey: "usuario_id", as: "creador" });
 
-    // Seguidores
+    // a quien sigue
     Usuario.belongsToMany(Usuario, { 
-      through: Seguidor, 
+      through: Seguidor, // throught es la tabla intermedia ej Seguidoradd
       as: "seguidos",      
       foreignKey: "seguidor_id", 
       otherKey: "seguido_id" 
     });
 
+    // quien sigue
     Usuario.belongsToMany(Usuario, { 
       through: Seguidor, 
       as: "seguidores",      
@@ -48,12 +49,26 @@ async function RelacionarTablas() {
     Usuario.hasMany(Denuncia_usuario, { foreignKey: "user_id", as: "denunciasRecibidas" });
     Denuncia_usuario.belongsTo(Usuario, { foreignKey: "user_id", as: "denunciado" });
    
-    // Favoritos y Compras
-    Usuario.belongsToMany(Publicacion, { through: Favoritos, as: "Favoritos", foreignKey: "usuario_id", otherKey: "publicacion_id" });
-    Publicacion.belongsToMany(Usuario, { through: Favoritos, as: "Favoritos", foreignKey: "publicacion_id", otherKey: "usuario_id" });
+    // Favoritos
+    //--- acceder desde una instancia ej usuario.getFavoritos(),usuario.addFavorito(publicacion) ---
+    Usuario.belongsToMany(Publicacion, {
+    through: Favoritos,
+    as: "Favoritos",
+    foreignKey: "usuario_id",
+    otherKey: "publicacion_id"
+    });
+    Publicacion.belongsToMany(Usuario, {
+    through: Favoritos,
+    as: "Favoritos",
+    foreignKey: "publicacion_id",
+    otherKey: "usuario_id"
+    });
+
+    // query con sequelize ej count, where, etc
     Favoritos.belongsTo(Publicacion, { foreignKey: "publicacion_id", as: "publicacion" });
     Favoritos.belongsTo(Usuario, { foreignKey: "usuario_id", as: "usuario" });
     
+    // COMPRAS
     Usuario.belongsToMany(Publicacion, { through: Compra, as: "Compras", foreignKey: "user_id", otherKey: "post_id" });
     Publicacion.belongsToMany(Usuario, { through: Compra, as: "Compradores", foreignKey: "post_id", otherKey: "user_id" });
     Compra.belongsTo(Publicacion, { foreignKey: "post_id", as: "publicacion" });

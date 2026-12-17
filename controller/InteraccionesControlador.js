@@ -13,6 +13,8 @@ export const meInteresa = async (req, res) => {
     try {
         const imagenId = Number(req.body.imagen_id);
         const usuarioId = Number(req.session.usuario.id);
+
+        // validaciones
         if (!Number.isInteger(imagenId) || imagenId <= 0) {
             return res.status(400).send("Imagen no válida");
         }
@@ -33,6 +35,7 @@ export const meInteresa = async (req, res) => {
             return res.status(400).send("Esta imagen no está a la venta");
         }
 
+        // ver si el usuario de la session actual esta interesado
         const interesado = await Usuario.findByPk(usuarioId);
         if (!interesado) {
             return res.status(404).send("Usuario no encontrado");
@@ -71,6 +74,7 @@ export const cambiarFavorito = async (req, res) => {
             where: { usuario_id: usuarioId, publicacion_id: publicacionId },
         });
 
+        // intercambia entre agregar y quitar a favoritos
         if (favorito) {
             await favorito.destroy();
         } else {
@@ -89,6 +93,7 @@ export const cambiarFavorito = async (req, res) => {
 
 export const verFavoritos = async (req, res) => {
     try {
+        // buscar favoritos
         const favoritos = await Favoritos.findAll({
             where: { usuario_id: req.session.usuario.id },
             include: [{
@@ -114,6 +119,7 @@ export const comprarPublicacion = async (req, res) => {
             include: [{ model: Imagen, as: "imagenes" }],
         });
 
+        // validaciones
         if (!publicacion || !publicacion.estado || publicacion.bloqueada_por_denuncia) {
             return res.status(404).send("Publicación no encontrada");
         }
@@ -122,6 +128,7 @@ export const comprarPublicacion = async (req, res) => {
             return res.status(403).send("No podés comprar tu propia publicación");
         }
 
+        // si almenos una tiene precio se puede comprarz
         let tienePrecio = false;
         for (const imagen of publicacion.imagenes) {
             if (Number(imagen.Precio) > 0) {
@@ -139,6 +146,7 @@ export const comprarPublicacion = async (req, res) => {
             return res.status(409).send("Ya compraste esta publicación");
         }
 
+        // crear
         await Compra.create({
             post_id: publicacionId,
             user_id: usuarioId,
@@ -165,7 +173,7 @@ export const verCompras = async (req, res) => {
             }],
             order: [["createdAt", "DESC"]],
         });
-
+        // muestra una lista de comprados
         return res.render("Publicaciones/compras", { compras });
     } catch (error) {
         console.error("Error al cargar las compras:", error);
@@ -193,7 +201,7 @@ export const crearColeccion = async (req, res) => {
         const categoria = String(req.body.categoria || "").trim();
 
         if (!titulo || !categoria) {
-            return res.status(400).send("Completá el título y la categoría");
+            return res.status(400).send("El Titulo o categoria estan vacios");
         }
 
         const coleccion = await Coleccion.create({

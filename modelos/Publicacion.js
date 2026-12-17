@@ -182,11 +182,6 @@ Publicacion.init(
       type: DataTypes.STRING(255),
       allowNull: true,
     },
-    comentarios_permitidos: {
-      type: DataTypes.BOOLEAN,
-      allowNull: true,
-      defaultValue: true,
-    },
     bloqueada_por_denuncia: {
       type: DataTypes.BOOLEAN,
       allowNull: false,

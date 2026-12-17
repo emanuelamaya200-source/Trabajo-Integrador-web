@@ -1,7 +1,15 @@
 import { DataTypes, Model } from "sequelize";
 import { sequelize } from "../conexion.js";
 
-export class Mensaje extends Model {}
+export class Mensaje extends Model {
+  static async crearMensaje(emisorId, receptorId, texto) {
+    return await Mensaje.create({
+      emisor_id: emisorId,
+      receptor_id: receptorId,
+      texto,
+    });
+  }
+}
 
 Mensaje.init(
   {

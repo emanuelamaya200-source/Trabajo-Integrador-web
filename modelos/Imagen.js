@@ -78,11 +78,6 @@ Imagen.init({
     type: DataTypes.STRING,
     allowNull: true,
   },
-    EstadoBloqueado: {
-    type: DataTypes.BOOLEAN,
-    allowNull: false,
-    defaultValue: true
-  },
 }, {
   sequelize,
   modelName: "Imagen",

@@ -5,6 +5,7 @@ import { Usuario } from "../modelos/Usuario.js";
 
 export const verMensajes = async (req, res) => {
     try {
+        // busca contactos con los que hablamos, no muestra mensajes
         const usuarioId = req.session.usuario.id;
         const mensajes = await Mensaje.findAll({
             where: {
@@ -18,20 +19,24 @@ export const verMensajes = async (req, res) => {
 
         const idsContactos = [];
         for (const mensaje of mensajes) {
-            const contactoId = Number(mensaje.emisor_id) === Number(usuarioId)
+            const contactoId = Number(usuarioId) === Number(mensaje.emisor_id) // guarda el otro id que no es el usuario
                 ? mensaje.receptor_id
                 : mensaje.emisor_id;
             if (!idsContactos.includes(Number(contactoId))) {
+                // agregar contactos
                 idsContactos.push(Number(contactoId));
             }
         }
 
-        const contactos = idsContactos.length
-            ? await Usuario.findAll({
+        let contactos;
+        if (idsContactos.length) {
+            contactos = await Usuario.findAll({
                 where: { id: idsContactos },
                 attributes: ["id", "username", "foto_de_perfil"],
-            })
-            : [];
+            });
+        } else {
+            contactos = [];
+        }
 
         return res.render("mensajes", { contactos });
     } catch (error) {
@@ -48,6 +53,7 @@ export const verConversacion = async (req, res) => {
             return res.status(400).send("Usuario no válido");
         }
 
+        // retornar el usuario para la conversacion
         const contacto = await Usuario.findByPk(contactoId, {
             attributes: ["id", "username"],
         });
@@ -88,11 +94,12 @@ export const enviarMensaje = async (req, res) => {
             return res.status(404).send("Usuario no encontrado");
         }
 
-        await Mensaje.create({
-            emisor_id: usuarioId,
-            receptor_id: contactoId,
-            texto,
-        });
+        // crear el mensaje
+        const mensajeCreado = await Mensaje.crearMensaje(usuarioId, contactoId, texto);
+        if (!mensajeCreado) {
+            return res.status(500).send("No se pudo crear el mensaje");
+        }
+
         await Notificacion.create({
             usuario_id: contactoId,
             texto: `Tenés un mensaje nuevo de ${req.session.usuario.username}`,
