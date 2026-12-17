@@ -246,6 +246,8 @@ export const verUnaPublicacion = async (req, res) => {
             const usuarioId = req.session.usuario.id;
             const compra = await Compra.findOne({where : {post_id: id, user_id: usuarioId}});
             const favorito = await Favoritos.findOne({ where: { usuario_id: usuarioId, publicacion_id: id } });
+            
+            // buscar publicaciones
             const colecciones = await Coleccion.findAll({
                 where: { usuario_id: usuarioId },
                 attributes: ["id", "titulo"],

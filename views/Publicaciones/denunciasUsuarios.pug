@@ -14,4 +14,5 @@ block content
         p Descripción: #{denuncia.description}
         form(action="/resolverDenunciaUsuario" method="POST")
           input(type="hidden" name="denuncia_id" value=denuncia.id)
-          button(type="submit") Marcar revisada
+          button(type="submit" name="accion" value="activar") Activar cuenta
+          button(type="submit" name="accion" value="desactivar") Desactivar cuenta

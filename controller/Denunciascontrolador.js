@@ -91,7 +91,9 @@ export const resolverDenunciaUsuario = async (req, res) => {
         }
 
         const denunciaId = Number(req.body.denuncia_id);
-        if (!Number.isInteger(denunciaId) || denunciaId <= 0) {
+        const accion = req.body.accion;
+        if (!Number.isInteger(denunciaId) || denunciaId <= 0 ||
+            (accion !== "activar" && accion !== "desactivar")) {
             return volverAConsulta(req, res);
         }
 
@@ -100,8 +102,18 @@ export const resolverDenunciaUsuario = async (req, res) => {
             return res.status(404).send("Denuncia no encontrada");
         }
 
-        denuncia.estado = false;
-        await denuncia.save();
+        const usuario = await Usuario.findByPk(denuncia.user_id);
+        if (!usuario) {
+            return res.status(404).send("Usuario denunciado no encontrado");
+        }
+
+        await sequelize.transaction(async (transaction) => {
+            usuario.estado = accion === "activar";
+            await usuario.save({ transaction });
+
+            denuncia.estado = false;
+            await denuncia.save({ transaction });
+        });
         return res.redirect("/denunciasUsuarios");
     } catch (error) {
         console.error("Error al resolver la denuncia de usuario:", error);
@@ -194,6 +206,10 @@ export const agregarDenunciaComentario = async (req, res) => {
 
 export const verDenunciasComentarios = async (req, res) => {
     try {
+
+        if(!req.session.usuario){
+            return res.status(400).send(" No estas Logeado");
+        }
         const esValidador = req.session.usuario.validador;
         const denuncias = await Denuncia_comentario.buscarPendientes(
             req.session.usuario.id,
@@ -290,6 +306,7 @@ export const resolverDenunciaImagen = async (req, res) => {
             return res.status(403).send("Solo un validador puede resolver denuncias");
         }
 
+        // revisa la denunccia
         const denunciaId = Number(req.body.denuncia_id);
         const accion = req.body.accion;
         if (!Number.isInteger(denunciaId) || denunciaId <= 0 ||
@@ -325,6 +342,7 @@ export const resolverDenunciaImagen = async (req, res) => {
                     throw new Error(`No se encontró el autor de la publicación ${publicacion.id}`);
                 }
 
+                // aumentar la cantidad de publicaciones bajadas
                 creador.Nro_publicaciones_bajadas += 1;
                 if (creador.Nro_publicaciones_bajadas >= 3) {
                     creador.estado = false;

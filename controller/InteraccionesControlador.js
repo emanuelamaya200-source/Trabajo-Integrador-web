@@ -281,6 +281,7 @@ export const quitarPublicacionColeccion = async (req, res) => {
         const coleccion = await Coleccion.findByPk(req.body.coleccion_id);
         const publicacion = await Publicacion.findByPk(req.body.publicacion_id);
 
+        // si no es del usuario retornar
         if (!coleccion || Number(coleccion.usuario_id) !== Number(req.session.usuario.id)) {
             return res.status(404).send("Colección no encontrada");
         }
