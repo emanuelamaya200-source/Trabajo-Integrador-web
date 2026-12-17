@@ -197,6 +197,7 @@ export const verContenidoSeguidos = async (req, res) => {
             where: { seguidor_id: req.session.usuario.id },
             attributes: ["seguido_id"],
         });
+        // se queda solo con los ids
         const idsSeguidos = seguidos.map((seguidor) => seguidor.seguido_id);
 
         let publicaciones = [];

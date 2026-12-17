@@ -20,6 +20,7 @@ mixin publicacion(item,mensaje)
           p.promedio Promedio: 0
           p.copyright
           
+          // solo se puede valorar si no es el usuario
           if usuario && (!item.creador || usuario.id != item.creador.id)
             div.bloqueValorar
               form(action="/crearValoracion" method="POST")

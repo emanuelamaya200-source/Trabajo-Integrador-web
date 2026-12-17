@@ -262,7 +262,7 @@ export const agregarPublicacionColeccion = async (req, res) => {
         if (!publicacion || !publicacion.estado || publicacion.bloqueada_por_denuncia) {
             return res.status(404).send("Publicación no encontrada");
         }
-
+        // colecion
         await ColeccionPublicacion.findOrCreate({
             where: {
                 coleccion_id: coleccion.id,
@@ -287,7 +287,7 @@ export const quitarPublicacionColeccion = async (req, res) => {
         if (!publicacion) {
             return res.status(404).send("Publicación no encontrada");
         }
-
+        // remover
         await coleccion.removePublicacion(publicacion);
         return res.redirect(`/coleccion/${coleccion.id}`);
     } catch (error) {
