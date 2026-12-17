@@ -109,8 +109,10 @@ export const resolverDenunciaUsuario = async (req, res) => {
 
         await sequelize.transaction(async (transaction) => {
             usuario.estado = accion === "activar";
+            // condicional si es true activa, sino desactiva
             await usuario.save({ transaction });
 
+            // termina el estado de la denuncia
             denuncia.estado = false;
             await denuncia.save({ transaction });
         });
